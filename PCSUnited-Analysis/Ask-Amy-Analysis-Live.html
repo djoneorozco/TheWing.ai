@@ -1,0 +1,1485 @@
+<!-- Replace the old Ask Amy embed. Place this ABOVE the existing
+     Financial Analysis iframe/bridge embed on /financial-analysis only. -->
+
+<style>
+#pcsu-ask-amy {
+  --mint: #91d8cc;
+  --line: #deedf22e;
+  color: #f8f7f2;
+  font: 14px/1.5 Arial, sans-serif;
+}
+
+#pcsu-ask-amy * {
+  box-sizing: border-box;
+}
+
+#pcsu-ask-amy [hidden] {
+  display: none !important;
+}
+
+#pcsu-ask-amy button,
+#pcsu-ask-amy textarea {
+  font: inherit;
+}
+
+#pcsu-ask-amy button {
+  cursor: pointer;
+  color: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+#pcsu-ask-amy button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+#pcsu-ask-amy :is(button, textarea, input, a, summary):focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 3px;
+}
+
+#pcsu-ask-amy p {
+  margin: 0;
+  font: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* Floating launcher */
+
+#pcsu-ask-amy .amy-launch {
+  position: fixed;
+  z-index: 2147483000;
+  right: 24px;
+  bottom: 28px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 9px 23px 9px 9px;
+  border: 1px solid #ffffff65;
+  border-radius: 99px;
+  background: linear-gradient(135deg, #24465d, #102c40);
+  box-shadow: 0 12px 40px #10283b45;
+  text-align: left;
+}
+
+#pcsu-ask-amy .amy-launch img {
+  display: block;
+  width: 68px;
+  height: 68px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid var(--mint);
+}
+
+#pcsu-ask-amy .amy-launch strong {
+  display: block;
+  font-size: 19px;
+}
+
+#pcsu-ask-amy .amy-launch small {
+  display: block;
+  font-size: 12px;
+  color: #c9dfdf;
+}
+
+/* Main panel */
+
+#pcsu-ask-amy .amy-panel {
+  position: fixed;
+  z-index: 2147483001;
+  right: 24px;
+  bottom: 24px;
+  width: min(520px, calc(100vw - 32px));
+  height: min(900px, calc(100dvh - 48px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #ffffff58;
+  border-radius: 25px;
+  background: linear-gradient(145deg, #24465d, #10283c 70%);
+  box-shadow: 0 24px 85px #10283b60;
+}
+
+#pcsu-ask-amy .amy-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 17px 20px 12px;
+  flex: none;
+}
+
+#pcsu-ask-amy .amy-eyebrow {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: #bdded9;
+  text-transform: uppercase;
+}
+
+#pcsu-ask-amy h2 {
+  margin: 3px 0 0;
+  color: #fff;
+  font: 600 27px/1.2 Arial, sans-serif;
+  letter-spacing: -.6px;
+}
+
+#pcsu-ask-amy .amy-close {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #ffffff08;
+  font-size: 26px;
+  line-height: 1;
+}
+
+#pcsu-ask-amy .amy-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #91d8cc66 transparent;
+}
+
+/* Large portrait / future video area */
+
+#pcsu-ask-amy .amy-stage {
+  position: relative;
+  margin: 0 16px;
+  aspect-ratio: 1.78;
+  overflow: hidden;
+  border: 1px solid #ffffff30;
+  border-radius: 17px;
+  background: #253641;
+}
+
+#pcsu-ask-amy .amy-stage img,
+#pcsu-ask-amy .amy-stage video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+}
+
+#pcsu-ask-amy .amy-stage video {
+  position: absolute;
+  inset: 0;
+}
+
+#pcsu-ask-amy .amy-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 5px 10px;
+  border: 1px solid #ffffff38;
+  border-radius: 99px;
+  background: #102535cc;
+  color: #fff;
+  font-size: 11px;
+}
+
+/* Conversation controls */
+
+#pcsu-ask-amy .amy-callbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 20px 7px;
+}
+
+#pcsu-ask-amy .amy-primary {
+  border: 1px solid #d8fff2;
+  border-radius: 13px;
+  padding: 11px 18px;
+  background: linear-gradient(135deg, #b9eee0, #86cfc0);
+  color: #103c40;
+  font-weight: 700;
+}
+
+#pcsu-ask-amy .amy-start {
+  flex: 1;
+  max-width: 300px;
+}
+
+#pcsu-ask-amy .amy-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  padding: 9px;
+  border: 1px solid #d4eae680;
+  border-radius: 13px;
+  background: #ffffff08;
+}
+
+#pcsu-ask-amy .amy-icon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#pcsu-ask-amy .amy-mode {
+  text-align: center;
+  padding: 0 16px 12px;
+  color: #c5dbde;
+  font-size: 11px;
+}
+
+#pcsu-ask-amy .amy-context {
+  padding: 10px 20px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  color: #d4e9e5;
+  font-size: 12px;
+}
+
+#pcsu-ask-amy .amy-prompts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 13px 18px 0;
+}
+
+#pcsu-ask-amy .amy-prompts button {
+  padding: 7px 11px;
+  border: 1px solid #ffffff38;
+  border-radius: 99px;
+  background: #ffffff06;
+  font-size: 11px;
+}
+
+#pcsu-ask-amy .amy-prompts button:hover {
+  background: #91d8cc20;
+}
+
+/* Messages */
+
+#pcsu-ask-amy .amy-chat {
+  padding: 16px 18px 4px;
+  min-height: 110px;
+}
+
+#pcsu-ask-amy .amy-message {
+  margin: 0 0 14px;
+}
+
+#pcsu-ask-amy .amy-message > strong {
+  display: block;
+  margin: 0 5px 5px;
+  color: #b9dbd5;
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+#pcsu-ask-amy .amy-copy {
+  padding: 12px 14px;
+  border: 1px solid #ffffff26;
+  border-radius: 5px 16px 16px;
+  background: #ffffff08;
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+#pcsu-ask-amy .amy-copy p {
+  white-space: pre-wrap;
+}
+
+#pcsu-ask-amy .amy-message[data-role="user"] {
+  margin-left: 35px;
+}
+
+#pcsu-ask-amy .amy-message[data-role="user"] .amy-copy {
+  background: #91d8cc19;
+  border-radius: 16px 5px 16px 16px;
+}
+
+#pcsu-ask-amy .amy-message[data-role="user"] > strong {
+  text-align: right;
+}
+
+/* Financial results */
+
+#pcsu-ask-amy .amy-facts {
+  margin: 10px 0 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+#pcsu-ask-amy .amy-facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+}
+
+#pcsu-ask-amy dt {
+  font-size: 11px;
+  color: #c7dade;
+}
+
+#pcsu-ask-amy dd {
+  margin: 0;
+  text-align: right;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+#pcsu-ask-amy details {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+#pcsu-ask-amy summary {
+  cursor: pointer;
+  color: #b8e4d8;
+  font-size: 12px;
+}
+
+#pcsu-ask-amy details p {
+  margin-top: 8px;
+  font-size: 11px;
+}
+
+#pcsu-ask-amy .amy-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+#pcsu-ask-amy .amy-sources a {
+  font-size: 11px;
+  color: #b8e4d8;
+  text-decoration: underline;
+}
+
+/* Composer */
+
+#pcsu-ask-amy .amy-composer {
+  flex: none;
+  padding: 11px 18px 14px;
+  border-top: 1px solid var(--line);
+  background: #10283c;
+}
+
+#pcsu-ask-amy .amy-status {
+  margin-bottom: 7px;
+  color: #c7e2dc;
+  font-size: 11px;
+}
+
+#pcsu-ask-amy .amy-status:empty {
+  display: none;
+}
+
+#pcsu-ask-amy form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 0;
+}
+
+#pcsu-ask-amy textarea {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 51px;
+  max-height: 110px;
+  resize: vertical;
+  padding: 13px;
+  border: 1px solid #c6e6df80;
+  border-radius: 13px;
+  background: #ffffff06;
+  color: #fff;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+#pcsu-ask-amy textarea::placeholder {
+  color: #c1d4d9;
+}
+
+#pcsu-ask-amy .amy-send {
+  height: 51px;
+  padding: 10px 15px;
+}
+
+#pcsu-ask-amy .amy-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 11px;
+  font-size: 11px;
+  color: #d0e4e0;
+}
+
+#pcsu-ask-amy .amy-controls label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+#pcsu-ask-amy .amy-share {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--mint);
+}
+
+#pcsu-ask-amy .amy-reset {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+#pcsu-ask-amy .amy-privacy {
+  margin-top: 8px;
+  color: #b2c7cf;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+  #pcsu-ask-amy .amy-panel {
+    inset: 8px 8px auto;
+    width: auto;
+    height: calc(100dvh - 16px);
+    border-radius: 20px;
+  }
+
+  #pcsu-ask-amy .amy-header {
+    padding: 13px 16px 11px;
+  }
+
+  #pcsu-ask-amy .amy-stage {
+    margin: 0 12px;
+  }
+
+  #pcsu-ask-amy .amy-callbar {
+    padding: 11px 14px 7px;
+    gap: 8px;
+  }
+
+  #pcsu-ask-amy .amy-composer {
+    padding: 10px 13px max(12px, env(safe-area-inset-bottom));
+  }
+
+  #pcsu-ask-amy .amy-launch {
+    right: 14px;
+    bottom: max(18px, env(safe-area-inset-bottom));
+  }
+
+  #pcsu-ask-amy .amy-launch img {
+    width: 62px;
+    height: 62px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #pcsu-ask-amy * {
+    scroll-behavior: auto !important;
+  }
+}
+#pcsu-ask-amy video[hidden]{display:none}
+#pcsu-ask-amy .amy-icon[aria-pressed="true"]{border-color:#e4c88e}
+</style>
+
+<div
+  id="pcsu-ask-amy"
+  data-endpoint="https://thewing.netlify.app/api/pcsu-ask-amy"
+></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* Only run on Financial Analysis. */
+  if (
+    location.pathname.replace(/\/+$/, '') !== '/financial-analysis'
+  ) return;
+
+  const root = document.getElementById('pcsu-ask-amy');
+
+  if (!root || root.dataset.ready) return;
+  root.dataset.ready = '1';
+
+  const avatar =
+    'https://lab.anam.ai/api/avatars/a2cc76b5-037c-4656-a485-4e601af69706/image/portrait';
+
+  root.innerHTML = `
+    <button
+      type="button"
+      class="amy-launch"
+      aria-expanded="false"
+      aria-controls="pcsu-amy-panel"
+    >
+      <img src="${avatar}" alt="" width="68" height="68">
+      <span>
+        <strong>Ask Amy</strong>
+        <small>Let’s make sense of your finances</small>
+      </span>
+    </button>
+
+    <aside
+      id="pcsu-amy-panel"
+      class="amy-panel"
+      aria-labelledby="pcsu-amy-title"
+      hidden
+    >
+      <header class="amy-header">
+        <div>
+          <span class="amy-eyebrow">
+            PCSUnited · Financial Analysis
+          </span>
+          <h2 id="pcsu-amy-title">Ask Amy</h2>
+        </div>
+
+        <button
+          type="button"
+          class="amy-close"
+          aria-label="Close Ask Amy"
+        >×</button>
+      </header>
+
+      <div class="amy-scroll">
+        <div class="amy-stage">
+          <img
+            class="amy-portrait"
+            src="${avatar}"
+            alt="Amy, your AI financial companion"
+          >
+
+          <!--
+            Future Anam integration:
+            attach its stream here, then reveal the video.
+            Never place an Anam API key in this embed.
+          -->
+          <video
+            id="pcsu-amy-video"
+            autoplay
+            playsinline
+            hidden
+            aria-label="Amy video conversation"
+          ></video>
+
+          <span class="amy-badge">AI companion</span>
+        </div>
+
+        <div class="amy-callbar">
+          <button
+            type="button"
+            class="amy-icon"
+            disabled
+            aria-label="Speaker — available after video is connected"
+            title="Video is not connected yet"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="
+                M11 5 6 9H3v6h3l5 4Z
+                M15 8a6 6 0 0 1 0 8
+                M18 5a10 10 0 0 1 0 14
+              "/>
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="amy-primary amy-start"
+          >Start conversation</button>
+
+          <button
+            type="button"
+            class="amy-icon"
+            disabled
+            aria-label="Microphone — available after video is connected"
+            title="Video is not connected yet"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="9" y="2" width="6" height="12" rx="3"/>
+              <path d="
+                M5 10v2a7 7 0 0 0 14 0v-2
+                M12 19v3
+                M8 22h8
+              "/>
+            </svg>
+          </button>
+        </div>
+
+        <p class="amy-mode">
+          Text chat · Video is not connected yet
+        </p>
+
+        <p class="amy-context" role="status"></p>
+
+        <div class="amy-prompts" aria-label="Suggested questions">
+          <button
+            type="button"
+            data-question="Help me understand my current financial picture."
+          >Explain my numbers</button>
+
+          <button
+            type="button"
+            data-question="Explain what is included in my current mortgage payment."
+          >My mortgage</button>
+
+          <button
+            type="button"
+            data-question="What should I review next in my budget?"
+          >What’s next?</button>
+        </div>
+
+        <div
+          class="amy-chat"
+          role="log"
+          aria-label="Conversation with Amy"
+          aria-live="polite"
+          aria-relevant="additions"
+        ></div>
+      </div>
+
+      <footer class="amy-composer">
+        <p class="amy-status" role="status"></p>
+
+        <form>
+          <textarea
+            maxlength="3000"
+            rows="1"
+            aria-label="Your question for Amy"
+            placeholder="Type a question…"
+          ></textarea>
+
+          <button
+            class="amy-primary amy-send"
+            type="submit"
+          >Send ↗</button>
+        </form>
+
+        <div class="amy-controls">
+          <label>
+            <input class="amy-share" type="checkbox" checked>
+            Use my analysis
+          </label>
+
+          <button
+            type="button"
+            class="amy-reset"
+          >New chat</button>
+        </div>
+
+        <p class="amy-privacy">
+          Live video sends microphone audio and spoken replies to Anam. Sending shares your question and selected analysis inputs
+          with TheWing for AI explanation. Chat clears on reload.
+          Planning guidance, not loan approval.
+        </p>
+      </footer>
+    </aside>
+  `;
+
+  const $ = selector => root.querySelector(selector);
+
+  const panel = $('.amy-panel');
+  const launch = $('.amy-launch');
+  const chat = $('.amy-chat');
+  const input = $('textarea');
+  const send = $('.amy-send');
+  const status = $('.amy-status');
+  const share = $('.amy-share');
+
+  const object = value =>
+    value !== null &&
+    typeof value === 'object' &&
+    !Array.isArray(value);
+
+  const pick = (value, keys) =>
+    Object.fromEntries(
+      keys
+        .filter(key => value?.[key] !== undefined)
+        .map(key => [key, value[key]])
+    );
+
+  const mortgageKeys = [
+    'ready',
+    'status',
+    'homePrice',
+    'downPayment',
+    'creditScore',
+    'interestRate',
+    'termYears',
+    'propertyTaxAnnual',
+    'insuranceAnnual',
+    'hoaMonthly',
+    'otherOwnershipMonthly',
+    'pmiMonthly',
+    'loanType',
+    'vaFeeStatus',
+    'feePayment',
+    'emergencyFund',
+    'emergencyFundBasis',
+    'emergencyFundUserEntered',
+    'hasUserInteracted',
+    'closingCosts',
+    'prepaidsEscrow',
+    'cashAvailable',
+    'moveInCosts'
+  ];
+
+  const origins = new Set([
+    'https://pcs-united-com.webflow.io',
+    'https://pcsunited.com',
+    'https://www.pcsunited.com'
+  ]);
+
+  let openerOrigin = location.origin;
+
+  try {
+    const origin = new URL(document.referrer).origin;
+    if (origins.has(origin)) openerOrigin = origin;
+  } catch {}
+
+  let snapshot = null;
+  let revision = -1;
+  let history = [];
+  let pending = null;
+  let previousFocus = null;
+
+  function context() {
+    return share.checked && snapshot
+      ? snapshot
+      : { version: 1 };
+  }
+
+  function signature() {
+    return JSON.stringify(context());
+  }
+
+  /* Keep the same allowlisted fields used by the existing chat API. */
+  function normalize(raw) {
+    const income = object(raw.income)
+      ? pick(raw.income, [
+          'schemaVersion',
+          'complete',
+          'status',
+          'containsEstimates',
+          'grossMonthlyIncome',
+          'monthlyDeductions',
+          'netMonthlyIncome',
+          'monthlySavingsContributions',
+          'capitalReservesTotal'
+        ])
+      : null;
+
+    if (income) {
+      income.sources = Array.isArray(raw.income.sources)
+        ? raw.income.sources.slice(0, 50).map(source =>
+            pick(source, ['label', 'amount', 'basis'])
+          )
+        : [];
+    }
+
+    const mortgage = object(raw.mortgage)
+      ? pick(raw.mortgage, mortgageKeys)
+      : null;
+
+    let budget = null;
+
+    if (object(raw.budget)) {
+      budget = pick(raw.budget, ['status', 'mortgageLinked']);
+
+      budget.state = pick(raw.budget.state, [
+        'grossMonthly',
+        'netMonthly',
+        'savingsMonthly',
+        'emergencyFund',
+        'bufferMonthly',
+        'extraBufferMonthly',
+        'reviewed'
+      ]);
+
+      budget.state.items = Array.isArray(raw.budget.state?.items)
+        ? raw.budget.state.items.slice(0, 120).map(row =>
+            pick(row, [
+              'id',
+              'label',
+              'category',
+              'value',
+              'minimumPayment',
+              'essential',
+              'housing',
+              'continues'
+            ])
+          )
+        : [];
+    }
+
+    return {
+      version: 1,
+      income,
+      mortgage,
+      budget
+    };
+  }
+
+  function cancel(reason, restore = true) {
+    if (!pending) return;
+
+    const job = pending;
+    pending = null;
+
+    clearTimeout(job.timer);
+    job.controller.abort();
+    job.node.remove();
+
+    if (restore && !input.value) {
+      input.value = job.question;
+    }
+
+    send.disabled = false;
+    status.textContent = reason;
+  }
+
+  function renderContext() {
+    const parts = [];
+
+    if (snapshot?.income?.complete) {
+      parts.push('Income');
+    }
+
+    if (
+      snapshot?.mortgage?.ready &&
+      snapshot.mortgage.status === 'ready'
+    ) {
+      parts.push(
+        snapshot.mortgage.hasUserInteracted
+          ? 'Mortgage'
+          : 'Example mortgage'
+      );
+    }
+
+    if (snapshot?.budget?.status === 'ready') {
+      parts.push(
+        snapshot.budget.state.reviewed
+          ? 'Reviewed budget'
+          : 'Draft budget'
+      );
+    }
+
+    $('.amy-context').textContent =
+      !share.checked
+        ? 'Analysis sharing is off. You can ask a general question.'
+        : !snapshot
+          ? 'Open Analysis from Financial Guidance to bring your figures with you.'
+          : parts.length
+            ? parts.join(' · ') + ' available for your next question.'
+            : 'Analysis received. Some inputs still need completion or review.';
+  }
+
+  /*
+    Observe the existing Financial Guidance → Analysis handoff.
+
+    Do not issue another analysis-ready request here.
+    That would replace the existing analysis bridge's receiver ID.
+  */
+  window.addEventListener('message', event => {
+    const data = event.data;
+
+    if (
+      !window.opener ||
+      event.source !== window.opener ||
+      event.origin !== openerOrigin ||
+      !origins.has(event.origin)
+    ) return;
+
+    if (
+      !object(data) ||
+      data.version !== 1 ||
+      data.source !== 'pcsu-analysis-launch' ||
+      data.type !== 'pcsu:analysis-context'
+    ) return;
+
+    if (
+      typeof data.requestId !== 'string' ||
+      !data.requestId ||
+      data.requestId.length > 100 ||
+      !Number.isSafeInteger(data.revision) ||
+      data.revision <= revision ||
+      !object(data.context) ||
+      data.context.version !== 1
+    ) return;
+
+    try {
+      if (JSON.stringify(data.context).length > 100000) return;
+
+      const before = signature();
+
+      snapshot = normalize(data.context);
+      revision = data.revision;
+
+      if (before !== signature()) {
+      endCall();
+        history = [];
+
+        cancel(
+          'Your figures changed. Send again to use the updated analysis.'
+        );
+      }
+
+      renderContext();
+    } catch {}
+  });
+
+  const sourceWatch = setInterval(() => {
+    if (
+      snapshot &&
+      (!window.opener || window.opener.closed)
+    ) {
+      snapshot = null;
+      history = [];
+      endCall();
+
+      cancel(
+        'Financial Guidance closed. Reopen Analysis from that page to reconnect.'
+      );
+
+      renderContext();
+    }
+  }, 2000);
+
+  function open() {
+    previousFocus = document.activeElement;
+    panel.hidden = false;
+    launch.hidden = true;
+    launch.setAttribute('aria-expanded', 'true');
+
+    $('.amy-close').focus({ preventScroll: true });
+    renderContext();
+  }
+
+  function close() {
+      endCall();
+    panel.hidden = true;
+    launch.hidden = false;
+    launch.setAttribute('aria-expanded', 'false');
+
+    const target = previousFocus?.isConnected
+      ? previousFocus
+      : launch;
+
+    target.focus({ preventScroll: true });
+  }
+
+  launch.addEventListener('click', open);
+  $('.amy-close').addEventListener('click', close);
+
+  panel.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      close();
+    }
+  });
+
+  const video = $('#pcsu-amy-video');
+  const startButton = $('.amy-start');
+  const [speaker, mic] = root.querySelectorAll('.amy-callbar .amy-icon');
+  const mode = $('.amy-mode');
+  let call = null;
+  function updateControls() {
+    startButton.textContent = !call ? 'Start conversation' : call.ready ? 'End conversation' : 'Cancel connection';
+    for (const [button, label, enabled] of [[mic,'Microphone',!!call?.stream],[speaker,'Speaker',!video.muted]]) {
+      button.disabled = !call?.ready || (button === mic && call.requesting);
+      button.title = label + (enabled ? ' on' : ' off');
+      button.setAttribute('aria-label',button.title);
+      button.setAttribute('aria-pressed',String(enabled));
+    }
+  }
+  function endCall(note = 'Video off · Text chat available') {
+    const previous = call;
+    call = null;
+    if (previous) {
+      clearTimeout(previous.timer);
+      previous.abort.abort();
+      previous.stream?.getTracks().forEach(t => t.stop());
+      previous.destination?.stream.getTracks().forEach(t => t.stop());
+      previous.audio?.close().catch(() => {});
+      if (previous.client) Promise.resolve(previous.client.stopStreaming()).catch(() => {});
+    }
+    video.hidden = true;
+    video.pause();
+    video.srcObject = null;
+    mode.textContent = note;
+    updateControls();
+  }
+  function speak(text, session) {
+    if (!session?.ready || call !== session) return;
+    try { session.client.talk(text); } catch { mode.textContent = 'Audio unavailable · Read Amy’s reply below.'; }
+  }
+  startButton.onclick = async () => {
+    if (call) { endCall(); return; }
+    const session = {abort:new AbortController(), seen:new Set(), ready:false};
+    call = session;
+    updateControls();
+    mode.textContent = 'Connecting to Amy…';
+    try {
+      session.audio = new AudioContext();
+      session.destination = session.audio.createMediaStreamDestination();
+      void session.audio.resume().catch(() => {});
+      session.timer = setTimeout(() => { if (call === session) endCall('Connection timed out · Try again'); },45000);
+      const [sdk, response] = await Promise.all([
+        import('https://cdn.jsdelivr.net/npm/@anam-ai/js-sdk@4.29.3/+esm'),
+        fetch('https://api.anam.ai/v1/auth/widget',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agentId:'37fb7a71-da43-41ba-841e-c0dfe43e3ad7'}),signal:session.abort.signal})
+      ]);
+      if (!response.ok) throw Error('Authorization failed');
+      const token = (await response.json()).sessionToken;
+      if (call !== session) return;
+      const client = session.client = sdk.createClient(token);
+      client.addListener(sdk.AnamEvent.CONNECTION_CLOSED,() => { if (call === session) endCall(); });
+      client.addListener(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED,items => {
+        if (call !== session) return;
+        for (const item of items) {
+          if (item.role !== 'user' || !item.id || !item.content || session.seen.has(item.id)) continue;
+          session.seen.add(item.id);
+          if (pending) { status.textContent = 'Please finish the current question first.'; continue; }
+          void ask(item.content);
+        }
+      });
+      const ready = new Promise(resolve => {
+        client.addListener(sdk.AnamEvent.SESSION_READY,resolve);
+        session.abort.signal.addEventListener('abort',resolve,{once:true});
+      });
+      video.muted = false;
+      video.hidden = false;
+      await Promise.all([client.streamToVideoElement(video.id,session.destination.stream),ready]);
+      if (call !== session) { await client.stopStreaming(); return; }
+      clearTimeout(session.timer);
+      session.timer = setTimeout(() => { if (call === session) endCall('Your 60-second conversation has ended.'); },60000);
+      session.ready = true;
+      updateControls();
+      mode.textContent = 'Type below or turn on your microphone.';
+      speak('Hi, I’m Amy. Which part of your analysis would you like to walk through?',session);
+    } catch { if (call === session) endCall('Video unavailable · You can still type a question.'); }
+  };
+  mic.onclick = async () => {
+    const session = call;
+    if (!session?.ready || session.requesting) return;
+    if (session.stream) {
+      session.source.disconnect();
+      session.stream.getTracks().forEach(t => t.stop());
+      session.stream = null;
+    } else {
+      session.requesting = true;
+      updateControls();
+      try {
+        await session.audio.resume();
+        const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true}});
+        if (call !== session) { stream.getTracks().forEach(t => t.stop()); return; }
+        session.stream = stream;
+        session.source = session.audio.createMediaStreamSource(stream);
+        session.source.connect(session.destination);
+      } catch { mode.textContent = 'Microphone unavailable · You can still type.'; }
+      finally { session.requesting = false; }
+    }
+    updateControls();
+  };
+  speaker.onclick = () => {
+    if (video.paused) { video.muted = false; video.play().catch(() => {}); }
+    else video.muted = !video.muted;
+    updateControls();
+  };
+  endCall();
+
+  function scrollChat() {
+    const area = $('.amy-scroll');
+    area.scrollTop = area.scrollHeight;
+  }
+
+  function message(text, role = 'assistant') {
+    const article = document.createElement('article');
+    article.className = 'amy-message';
+    article.dataset.role = role;
+
+    const name = document.createElement('strong');
+    name.textContent = role === 'user' ? 'You' : 'Amy';
+
+    const copy = document.createElement('div');
+    copy.className = 'amy-copy';
+
+    const paragraph = document.createElement('p');
+    paragraph.textContent = text;
+
+    copy.append(paragraph);
+    article.append(name, copy);
+    chat.append(article);
+
+    scrollChat();
+
+    return article;
+  }
+
+  function facts(list, container) {
+    if (!Array.isArray(list) || !list.length) return;
+
+    const dl = document.createElement('dl');
+    dl.className = 'amy-facts';
+
+    for (const fact of list.slice(0, 20)) {
+      if (
+        typeof fact?.label !== 'string' ||
+        typeof fact.value !== 'number' ||
+        !Number.isFinite(fact.value)
+      ) continue;
+
+      const row = document.createElement('div');
+      const dt = document.createElement('dt');
+      const dd = document.createElement('dd');
+
+      dt.textContent = fact.label;
+
+      const formatted = String(fact.unit).startsWith('USD')
+        ? new Intl.NumberFormat('en-US', {
+            style: 'currency',
+            currency: 'USD'
+          }).format(fact.value)
+        : new Intl.NumberFormat('en-US', {
+            maximumFractionDigits: 4
+          }).format(fact.value);
+
+      const suffix =
+        fact.unit === 'USD/month'
+          ? ' / mo'
+          : fact.unit === '%'
+            ? '%'
+            : fact.unit === 'years'
+              ? ' years'
+              : '';
+
+      dd.textContent = formatted + suffix;
+
+      row.append(dt, dd);
+      dl.append(row);
+    }
+
+    container.append(dl);
+  }
+
+  function answer(data) {
+    const article = message(data.reply);
+    const copy = article.querySelector('.amy-copy');
+
+    facts(data.facts, copy);
+
+    const scenarios = Array.isArray(data.scenarios)
+      ? data.scenarios
+      : [];
+
+    for (const scenario of scenarios.slice(0, 3)) {
+      if (!object(scenario)) continue;
+
+      const details = document.createElement('details');
+      details.open = true;
+
+      const title = document.createElement('summary');
+
+      title.textContent =
+        scenario.tool === 'calculate_mortgage'
+          ? 'What-if mortgage · page unchanged'
+          : 'What-if budget · page unchanged';
+
+      details.append(title);
+      facts(scenario.facts, details);
+
+      const changes = document.createElement('p');
+
+      changes.textContent =
+        'Changed inputs: ' +
+        Object.entries(scenario.changes || {})
+          .map(([key, value]) =>
+            key.replace(/([A-Z])/g, ' $1').toLowerCase() +
+            ': ' +
+            String(value)
+          )
+          .join(' · ');
+
+      details.append(changes);
+
+      const note = document.createElement('p');
+
+      note.textContent = (
+        Array.isArray(scenario.assumptions)
+          ? scenario.assumptions
+          : []
+      )
+        .filter(value => typeof value === 'string')
+        .join(' ');
+
+      details.append(note);
+      copy.append(details);
+    }
+
+    const links = document.createElement('nav');
+    links.className = 'amy-sources';
+    links.setAttribute('aria-label', 'Sources for this answer');
+
+    const citations = Array.isArray(data.citations)
+      ? data.citations
+      : [];
+
+    for (const source of citations.slice(0, 4)) {
+      try {
+        const url = new URL(source.url);
+
+        if (
+          url.protocol !== 'https:' ||
+          ![
+            'www.va.gov',
+            'www.consumerfinance.gov',
+            'www.dfas.mil'
+          ].includes(url.hostname)
+        ) continue;
+
+        const link = document.createElement('a');
+
+        link.href = url.href;
+        link.textContent = source.title || url.hostname;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+
+        links.append(link);
+      } catch {}
+    }
+
+    if (links.childNodes.length) {
+      copy.append(links);
+    }
+
+    scrollChat();
+  }
+
+  async function ask(raw) {
+    const question = raw.trim();
+
+    if (
+      pending ||
+      !question ||
+      question.length > 3000
+    ) return;
+
+    if (
+      share.checked &&
+      (!snapshot || !window.opener || window.opener.closed)
+    ) {
+      status.textContent =
+        'Open Analysis from Financial Guidance first, or turn off “Use my analysis” to ask a general question.';
+
+      return;
+    }
+
+    const voiceSession = call;
+    const captured = context();
+    const stamp = signature();
+
+    const job = {
+      question,
+      controller: new AbortController(),
+      node: message(question, 'user'),
+      timer: null
+    };
+
+    pending = job;
+    send.disabled = true;
+    input.value = '';
+
+    status.textContent = 'Amy is reviewing your question…';
+
+    job.timer = setTimeout(() => {
+      if (pending === job) {
+        cancel(
+          'Amy took too long. Your question is ready to retry.'
+        );
+      }
+    }, 55000);
+
+    try {
+      const response = await fetch(root.dataset.endpoint, {
+        method: 'POST',
+        credentials: 'omit',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        signal: job.controller.signal,
+        body: JSON.stringify({
+          message: question,
+          history,
+          section: 'analysis',
+          context: captured
+        })
+      });
+
+      const data = await response.json();
+
+      if (pending !== job) return;
+
+      if (
+        !response.ok ||
+        !data.ok ||
+        typeof data.reply !== 'string'
+      ) {
+        throw Error(
+          data.code === 'context_invalid'
+            ? 'context_invalid'
+            : 'unavailable'
+        );
+      }
+
+      if (stamp !== signature()) {
+        throw Error('context_changed');
+      }
+
+      answer(data);
+      speak(data.reply, voiceSession);
+
+      history.push(
+        {
+          role: 'user',
+          content: question
+        },
+        {
+          role: 'assistant',
+          content: (
+            typeof data.history_reply === 'string'
+              ? data.history_reply
+              : data.reply
+          ).slice(0, 3000)
+        }
+      );
+
+      while (
+        history.length > 12 ||
+        JSON.stringify(history).length > 18000
+      ) {
+        history.splice(0, 2);
+      }
+
+      status.textContent =
+        data.explanation_mode === 'guided_fallback'
+          ? 'Calculated summary · AI explanation is temporarily unavailable.'
+          : share.checked
+            ? 'Based on the inputs shared with this question.'
+            : 'General explanation · analysis sharing is off.';
+
+    } catch (error) {
+      if (pending !== job) return;
+
+      job.node.remove();
+
+      if (!input.value) {
+        input.value = question;
+      }
+
+      status.textContent =
+        error.message === 'context_invalid'
+          ? 'Your analysis inputs need completion or review. Your question is ready to retry.'
+          : error.message === 'context_changed'
+            ? 'Your figures changed. Send again to use the updated analysis.'
+            : 'Amy could not connect. Your question is ready to retry.';
+
+    } finally {
+      clearTimeout(job.timer);
+
+      if (pending === job) {
+        pending = null;
+        send.disabled = false;
+      }
+    }
+  }
+
+  $('form').addEventListener('submit', event => {
+    event.preventDefault();
+    ask(input.value);
+  });
+
+  input.addEventListener('keydown', event => {
+    if (
+      event.key === 'Enter' &&
+      !event.shiftKey &&
+      !event.isComposing
+    ) {
+      event.preventDefault();
+      ask(input.value);
+    }
+  });
+
+  root.querySelectorAll('[data-question]').forEach(button => {
+    button.addEventListener('click', () => {
+      input.value = button.dataset.question;
+      input.focus();
+    });
+  });
+
+  share.addEventListener('change', () => {
+      endCall();
+    cancel('Sharing changed. Send your question again.');
+
+    history = [];
+    renderContext();
+
+    status.textContent =
+      'Sharing preference updated. Earlier messages are excluded from future requests.';
+  });
+
+  function greet() {
+    message(
+      'Hi, I’m Amy. We can take this one step at a time. ' +
+      'Ask me about your income, home payment, monthly expenses, ' +
+      'or a what-if you’d like to explore.'
+    );
+  }
+
+  $('.amy-reset').addEventListener('click', () => {
+      endCall();
+    cancel('', false);
+
+    history = [];
+    input.value = '';
+    chat.replaceChildren();
+
+    greet();
+
+    status.textContent =
+      'Fresh conversation. Your page entries are unchanged.';
+
+    input.focus();
+  });
+
+  window.addEventListener('pagehide', () => {
+      endCall();
+    cancel('', false);
+    clearInterval(sourceWatch);
+  });
+
+  greet();
+  renderContext();
+})();
+</script>
