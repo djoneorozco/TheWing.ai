@@ -51,8 +51,8 @@ Before publishing, compare the native Webflow element tree with the original and
 
 A branch preview, saved Designer edit, or merged PR does not establish Webflow publication.
 
-## Homepage Anam concierge
+## Homepage and About Us Anam concierge
 
-Use `Ask-Elena-Concierge.html` in the homepage’s existing floating Ask Elena Code Embed. It includes the launcher, dialog, four section links, and Anam client. Replace the existing embed as a unit to avoid duplicate element IDs. The four anchors supply the destinations for linked section names in Elena’s transcript. Section buttons also work before a conversation starts.
+The two general concierge embeds and archived Anam configuration now live in [OrozcoRealty.ai/elena](https://github.com/djoneorozco/OrozcoRealty.ai/tree/main/elena). Their Webflow scripts are hosted by TOR at `https://tor-reso-preview.netlify.app/assets/`. The personas remain in Anam.
 
-Apply the two fields in `anam-concierge.json` to the existing homepage Elena persona in Anam. The widget token uses that persona’s saved greeting and system prompt. A repository edit alone does not apply those settings or publish the Webflow embed. The financial calculator panel described above has its own separate client.
+This directory still owns the separate financial guidance client described above. Do not remove its shared financial endpoints or calculator dependencies as part of the general concierge migration.
