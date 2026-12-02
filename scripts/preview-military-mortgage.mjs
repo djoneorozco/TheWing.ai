@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { handler } from '../netlify/functions/mortgage.js';
 const port = Number(process.env.PORT || 8144);
 const files = new Map([['/','index.html'],['/Military-Mortgage/','index.html'],['/Military-Mortgage/index.html','index.html'],['/Military-Mortgage/style.css','style.css'],['/Military-Mortgage/app.js','app.js'],['/style.css','style.css'],['/app.js','app.js']]);
+files.set('/Civilian-Mortgage/', '../Civilian-Mortgage/index.html');
 for(const name of ['views.js','controls.js','controls.css','embed-preview.html','inline-preview.html']) {files.set('/Military-Mortgage/'+name,name);files.set('/'+name,name);}
 http.createServer(async (req,res) => {
   const path = new URL(req.url,'http://localhost').pathname;

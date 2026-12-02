@@ -1,6 +1,6 @@
 # Military Mortgage: Calculator, Visualization and Summary
 
-Version 1.1.0 preserves the compact dark calculator in the supplied reference. The separate view controls replace the content in the same panel. Entries remain in memory when switching views. No chat service, account, or browser persistence is used.
+Version 1.2.0 preserves the compact dark calculator in the supplied reference. The separate view controls replace the content in the same panel. Entries remain in memory when switching views. No chat service, account, or browser persistence is used.
 
 ## Files
 
@@ -29,17 +29,25 @@ Optional iframe installation: use `embed/calculator.html` instead of the inline 
 
 ## Behavior
 
-- Calculator starts with the screenshot's example: $250,000 price, $0 down, 720 credit score, 6.10% assumed note rate, and $8,500 example reserves after closing.
-- The starting rate is an editable assumption, not a live market quote or a rate derived from a credit score. Credit score continues to affect the existing conventional PMI planning estimate.
-- Main headline rounds to whole dollars to match the reference. Visualization, Summary and event payloads retain cents. Example: $1,901.73 displays as $1,902 on the main card.
+- Calculator starts with $250,000 price, $0 down, 720 credit score and VA planning pricing. Reserves remain unknown until entered.
+- Automatic pricing uses the shared credit/LTV planning model. Summary → Rate & cost details → Interest rate source can switch to a lender quote, which is never changed by credit-score edits. The baseline is illustrative and undated, not live lender pricing. Conventional PMI is separately estimated from credit and LTV.
+- Main headline rounds to whole dollars to match the reference. Visualization, Summary and event payloads retain cents. Example: $1,943.20 displays as $1,943 on the main card.
 - Rate, term, tax, insurance, HOA, other ownership costs, funding-fee status and quoted PMI remain editable under Summary → Rate & cost details.
 - Visualization shows an interactive monthly-cost doughnut and a principal-versus-interest bar over the chosen term. Legend buttons support keyboard activation and expose the same data as text.
 - Summary explains the selected scenario and shows the existing monthly/loan cost breakdown. It does not require Amy, Elena, or an AI request.
 - Pending, invalid and failed calculations clear the financial visuals; no previous result is reused. Retry is available on all relevant screens. Blank reserves remain unknown.
 
+## Credit-score routing (2026-12-03)
+
+Scores 780–850 share the top modeled tier; no extra discounts are fabricated above 780. The supported score range is 500–850, with a specific validation message for 860. Conventional automatic pricing below 620 visibly switches the selector and all result/handoff fields to FHA and explains why. This is a pricing fallback, not an underwriting denial or a claim that FHA is cheaper. VA never switches to FHA.
+
+FHA estimates enforce at least 3.5% down for scores 580+ and 10% for 500–579. Insufficient down payment gets actionable guidance, without changing the entered cash amount. Conventional quote mode below 620 requires a monthly PMI quote when below 20% down (explicit zero is supported); the interface also offers an FHA estimate button. FHA includes upfront MIP, its financing choice and the existing annual-premium/duration rules.
+
+Existing inline Webflow embeds are upgraded by the shared app script, including rate-mode controls and explanatory text. Rebuilt embeds and the generated Civilian-Mortgage page use the same source. No Webflow publication is needed for already-installed embeds that load the hosted app script; verify the actual host after deployment.
+
 ## Calculation and compatibility
 
-Existing VA, FHA and conventional monthly calculations are retained. The API adds `amortization` using the existing `amortizationTotals` helper after financed fees establish the final loan principal. No alternate mortgage formula is introduced in the browser. Monthly result keys, API routing and CORS are preserved.
+Existing VA, FHA and conventional monthly calculations are retained. The optional `rateMode: "planning"` enables automatic rates and conventional-to-FHA routing below 620. Omitting it preserves the legacy explicit-rate API contract. The response adds `pricing` and `routing`; `inputs` always contains the effective loan type and note rate. Handoffs use those same effective values. `setInputs({interestRate: number})` selects quote mode unless an explicit rateMode accompanies it; null selects planning mode. The API adds `amortization` using the existing `amortizationTotals` helper after financed fees establish the final loan principal. No alternate mortgage formula is introduced in the browser. Monthly result keys, API routing and CORS are preserved.
 
 Amortization describes fixed-rate principal and interest with no extra payments, using full-precision payment math. Lender payment rounding can slightly change the final installment. It excludes taxes, insurance, HOA and upfront cash. There is no speculative lifetime projection of insurance, taxes or HOA. An older API that lacks amortization still supplies the monthly chart, with term totals explicitly unavailable.
 

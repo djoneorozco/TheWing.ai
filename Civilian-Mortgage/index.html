@@ -200,7 +200,7 @@
                 id="fi-rate-label"
                 class="fi-label-side"
               >
-                Planning rate: 6.10%
+                Estimating rate…
               </span>
             </label>
             <div class="fi-money-wrap">
@@ -211,7 +211,7 @@
                 id="fi-credit-score"
                 class="fi-control"
                 type="number" inputmode="decimal"
-                min="580"
+                min="500"
                 max="850"
                 step="1"
                 value="720"
@@ -231,7 +231,7 @@
                   id="fi-credit-score-slider"
                   class="fi-range"
                   type="range"
-                  min="580"
+                  min="500"
                   max="850"
                   step="1"
                   value="720"
@@ -239,13 +239,13 @@
                 >
               </div>
               <div class="fi-slider-scale">
-                <span>580</span>
+                <span>500</span>
                 <span>720</span>
                 <span>850</span>
               </div>
             </div>
             <div class="fi-hint">
-              Used for PMI planning. Review your interest rate in Summary.
+              Credit tiers and down payment affect the estimated rate and PMI. Scores 780–850 share the top tier.
             </div>
           </div>
           <div
@@ -385,7 +385,8 @@
           <summary>Rate &amp; cost details</summary>
           <p class="fi-detail-note">Use your lender’s interest rate and property-specific costs when available. Starting amounts are editable planning assumptions, not quotes.</p>
           <div class="fi-details-grid">
-            <div><label class="fi-label" for="fi-interest-rate">Interest rate (%)</label><input class="fi-control" id="fi-interest-rate" type="number" min="0" max="30" step="0.0001" value="6.10"><p class="fi-hint">Note rate used for payments; APR includes fees.</p></div>
+            <div><label class="fi-label" for="fi-rate-mode">Interest rate source</label><select class="fi-control" id="fi-rate-mode"><option value="planning">Estimate from credit &amp; down payment</option><option value="quote">Use my lender rate</option></select><p class="fi-hint">Estimates use an illustrative baseline, not live lender pricing.</p></div>
+            <div><label class="fi-label" for="fi-interest-rate">Lender interest rate (%)</label><input class="fi-control" id="fi-interest-rate" type="number" min="0" max="30" step="0.0001" placeholder="Calculated from credit and LTV"><p class="fi-hint">Select “Use my lender rate” to enter a quote. Note rate is used for payments; APR includes fees.</p></div>
             <div><label class="fi-label" for="fi-term-years">Loan term</label><select class="fi-control" id="fi-term-years"><option value="30">30 years</option><option value="25">25 years</option><option value="20">20 years</option><option value="15">15 years</option><option value="10">10 years</option></select></div>
             <div><label class="fi-label" for="fi-property-tax">Property taxes / year ($)</label><input class="fi-control" id="fi-property-tax" type="number" min="0" max="1000000" step="0.01" value="3125"><p class="fi-hint">Use expected taxes after purchase and any confirmed exemption.</p></div>
             <div><label class="fi-label" for="fi-insurance">Homeowners insurance / year ($)</label><input class="fi-control" id="fi-insurance" type="number" min="0" max="1000000" step="0.01" value="1125"></div>

@@ -1,4 +1,4 @@
-/* PCSUnited Military Mortgage v1.1.0 — thin client; TheWing backend calculates. */
+/* PCSUnited Military Mortgage v1.2.0 — thin client; TheWing backend calculates. */
 (() => {
   'use strict';
   const root = document.getElementById('pcsu-financial-input-panel');
@@ -7,6 +7,26 @@
   const civilian=root.dataset.audience==='civilian';
   const CONTRACT = 'military-mortgage-v1';
   const $ = id => root.querySelector(`#${id}`);
+  // Upgrade existing same-page embeds too; hosts may still contain older HTML.
+  if (!$('fi-rate-mode')) {
+    const holder = document.createElement('div');
+    holder.innerHTML = '<label class="fi-label" for="fi-rate-mode">Interest rate source</label><select class="fi-control" id="fi-rate-mode"><option value="planning">Estimate from credit &amp; down payment</option><option value="quote">Use my lender rate</option></select>';
+    $('fi-interest-rate').parentElement.before(holder);
+    $('fi-interest-rate').value = '';
+  }
+  const creditHint = $('fi-credit-score').closest('.fi-field').querySelector('.fi-hint');
+  creditHint.id = 'fi-credit-help';
+  $('fi-credit-score').setAttribute('aria-describedby', creditHint.id);
+  for (const id of ['fi-credit-score', 'fi-credit-score-slider']) $(id).min = '500';
+  $('fi-credit-score-slider').closest('.fi-slider-wrap').querySelector('.fi-slider-scale span').textContent = '500';
+  const routeNote = document.createElement('p');
+  routeNote.className = 'fi-hint'; routeNote.id = 'fi-routing-note'; routeNote.setAttribute('role', 'status'); routeNote.hidden = true;
+  creditHint.after(routeNote);
+  const fhaButton = document.createElement('button');
+  fhaButton.type = 'button'; fhaButton.id = 'fi-estimate-fha'; fhaButton.textContent = 'Estimate FHA instead'; fhaButton.className = $('fi-retry').className; fhaButton.hidden = true;
+  $('fi-retry').after(fhaButton);
+  const fhaSummaryButton = fhaButton.cloneNode(true);
+  fhaSummaryButton.id = 'fi-estimate-fha-summary'; $('fi-pmi-options').append(fhaSummaryButton);
   const money = value => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
   const headlineMoney = value => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value);
   const clone = value => JSON.parse(JSON.stringify(value));
@@ -15,9 +35,9 @@
     interestRate: 'fi-interest-rate', termYears: 'fi-term-years', propertyTaxAnnual: 'fi-property-tax',
     insuranceAnnual: 'fi-insurance', hoaMonthly: 'fi-hoa', otherOwnershipMonthly: 'fi-other-costs',
     closingCosts:'fi-closing-costs', prepaidsEscrow:'fi-prepaids', cashAvailable:'fi-cash-available', moveInCosts:'fi-move-in',
-    pmiMonthly: 'fi-pmi', loanType: 'fi-loan-type', vaFeeStatus: 'fi-va-fee-status', feePayment: 'fi-fee-payment'
+    pmiMonthly: 'fi-pmi', loanType: 'fi-loan-type', rateMode: 'fi-rate-mode', vaFeeStatus: 'fi-va-fee-status', feePayment: 'fi-fee-payment'
   };
-  const selectors = new Set(['loanType', 'vaFeeStatus', 'feePayment']);
+  const selectors = new Set(['loanType', 'rateMode', 'vaFeeStatus', 'feePayment']);
   const sliders = ['home-price', 'down-payment', 'credit-score', 'emergency-fund'];
   let revision = 0, controller = null, timer = null, result = null, currentInput = null;
   let touched = false, homeTouched = false, reserveTouched = false, basicBrain = null, comp = null, market = null;
@@ -29,6 +49,7 @@
   function capture() {
     const data = { contract: CONTRACT };
     for (const [key, id] of Object.entries(fields)) data[key] = selectors.has(key) ? $(id).value : readNumber($(id));
+    if (data.rateMode === 'planning') data.interestRate = null;
     if (data.loanType !== 'CONVENTIONAL') data.pmiMonthly = null;
     return data;
   }
@@ -57,11 +78,11 @@
       el.removeAttribute('aria-invalid');
       if (key === 'pmiMonthly' && currentInput.loanType !== 'CONVENTIONAL') continue;
       if (selectors.has(key)) continue;
-      const optional = ['pmiMonthly','closingCosts','prepaidsEscrow','cashAvailable','moveInCosts'].includes(key);
+      const optional = ['pmiMonthly','closingCosts','prepaidsEscrow','cashAvailable','moveInCosts'].includes(key) || (key === 'interestRate' && currentInput.rateMode === 'planning');
       el.required = !optional;
       if ((!optional && readNumber(el) === null) || !el.checkValidity()) {
         const label = root.querySelector(`label[for="${id}"]`).childNodes[0].textContent.trim();
-        markInvalid(el, `Enter a valid ${label.toLowerCase()}.`);
+        markInvalid(el, key === 'creditScore' ? 'Enter a whole credit score from 500 to 850. Scores above 850 are outside this mortgage model.' : `Enter a valid ${label.toLowerCase()}.`);
         return false;
       }
     }
@@ -100,19 +121,33 @@
     $('fi-va-options').hidden = data.loanType !== 'VA';
     $('fi-fee-options').hidden = data.loanType === 'CONVENTIONAL' || (data.loanType === 'VA' && data.vaFeeStatus === 'exempt');
     $('fi-pmi-options').hidden = data.loanType !== 'CONVENTIONAL';
-    $('fi-rate-label').textContent = data.interestRate === null ? 'Set rate in Summary' : `Planning rate: ${data.interestRate.toFixed(2)}%`;
+    const rate = result?.inputs.interestRate ?? data.interestRate;
+    $('fi-interest-rate').disabled = data.rateMode === 'planning';
+    $('fi-interest-rate').placeholder = data.rateMode === 'planning' ? 'Calculated from credit and LTV' : 'Enter lender note rate';
+    $('fi-rate-label').textContent = rate === null ? data.rateMode === 'planning' ? 'Estimating rate…' : 'Enter rate in Summary' : `${data.rateMode === 'planning' ? 'Estimated' : 'Lender'} rate: ${rate.toFixed(4).replace(/0{1,2}$/, '')}%`;
+    creditHint.textContent = data.creditScore >= 780 && data.creditScore <= 850
+      ? '780–850 is the top pricing tier. A higher score within this tier does not reduce the modeled rate or PMI.'
+      : data.creditScore < 620 ? 'Below 620, automatic pricing offers FHA. Conventional estimates need lender rate and PMI quotes; lender approval is separate.'
+      : 'Credit tiers and down payment affect the estimated rate and PMI. A lender rate entered in Summary stays fixed.';
+    fhaButton.hidden = fhaSummaryButton.hidden = !(data.loanType === 'CONVENTIONAL' && data.creditScore < 680);
+    if (data.loanType !== 'FHA' || data.creditScore >= 620) routeNote.hidden = true;
+    $('fi-down-payment').closest('.fi-field').querySelector('.fi-hint').textContent = data.loanType === 'VA'
+      ? 'VA buyers may leave this at $0 or test the impact of cash down.'
+      : data.loanType === 'FHA' ? `FHA planning minimum: ${data.creditScore < 580 ? '10%' : '3.5%'} down at this score. Lender approval is separate.`
+      : 'Enter your planned cash down payment. Review program requirements with a lender.';
     const text = value => value === null ? 'not entered' : money(value);
     const fee = data.loanType === 'VA'
       ? `VA ${data.vaFeeStatus === 'exempt' ? 'fee exemption selected' : `${data.vaFeeStatus === 'first' ? 'first' : 'subsequent'} use; fee ${data.feePayment === 'finance' ? 'financed' : 'paid at closing'}`}`
       : data.loanType === 'FHA' ? `FHA upfront MIP ${data.feePayment === 'finance' ? 'financed' : 'paid at closing'}` : 'Conventional loan';
-    $('fi-assumptions-summary').textContent = `Scenario assumptions: ${data.interestRate ?? '—'}% fixed interest · ${data.termYears} years · ${text(data.propertyTaxAnnual)} annual tax · ${text(data.insuranceAnnual)} annual insurance · ${text(data.hoaMonthly)} monthly HOA · ${text(data.otherOwnershipMonthly)} other monthly costs. ${fee}. Edit below.`;
+    $('fi-assumptions-summary').textContent = `Scenario assumptions: ${rate ?? '—'}% fixed interest · ${data.termYears} years · ${text(data.propertyTaxAnnual)} annual tax · ${text(data.insuranceAnnual)} annual insurance · ${text(data.hoaMonthly)} monthly HOA · ${text(data.otherOwnershipMonthly)} other monthly costs. ${fee}. ${data.rateMode === 'planning' ? 'Illustrative rate baseline, not a current lender quote.' : ''} Edit below.`;
   }
   function handoff() {
     const reserve = readNumber($('fi-emergency-fund'));
     const validReserve = reserveTouched && reserve !== null && $('fi-emergency-fund').checkValidity() ? reserve : null;
     return {
-      source: 'PCSUnited-Military-Mortgage', version: '1.1.0', status: root.dataset.state,
+      source: 'PCSUnited-Military-Mortgage', version: '1.2.0', status: root.dataset.state,
       ready: root.dataset.state === 'ready', revision, ...clone(currentInput || capture()),
+      interestRate: result?.inputs.interestRate ?? currentInput?.interestRate ?? null,
       totalMonthlyHousingCost: result?.monthly.totalHousing ?? null,
       mortgagePayment: result?.monthly.mortgagePayment ?? null,
       mortgageEstimate: result ? clone(result) : null,
@@ -137,6 +172,7 @@
   }
   function renderResult() {
     const m = result.monthly, loan = result.loan;
+    syncLabels();
     const calculated=result.upfront.cashPlanStarted;
     $('fi-emergency-fund').disabled=calculated;
     $('fi-emergency-fund-slider').disabled=calculated;
@@ -165,7 +201,7 @@
     $('fi-upfront-note').textContent = result.upfront.excludes;
     $('fi-mi-note').textContent = result.mortgageInsurance.note;
     $('fi-program-note').textContent = result.notes.join(' ');
-    showState('ready', `${touched ? 'TheWing estimate' : 'Example estimate'} · includes assumed costs & loan fees`);
+    showState('ready', `${currentInput.loanType === 'FHA' ? 'FHA' : touched ? 'TheWing' : 'Example'} estimate · ${currentInput.rateMode === 'planning' ? 'illustrative rate, not a lender quote' : 'uses entered lender rate'}`);
     emit();
   }
   function validResponse(data, input) {
@@ -175,6 +211,11 @@
     const m = data.monthly;
     if (Math.abs(m.principalInterest + m.propertyTax + m.insurance + m.hoa + m.mortgageInsurance - m.mortgagePayment) > 0.011 || Math.abs(m.mortgagePayment + m.otherOwnership - m.totalHousing) > 0.011) return false;
     for (const key of ['loanType','homePrice','downPayment','interestRate','termYears','creditScore','propertyTaxAnnual','insuranceAnnual','hoaMonthly','otherOwnershipMonthly','pmiMonthly','closingCosts','prepaidsEscrow','cashAvailable','moveInCosts']) {
+      if (key === 'interestRate' && input.rateMode === 'planning') {
+        if (!Number.isFinite(data.inputs.interestRate) || data.inputs.interestRate < 0 || data.inputs.interestRate > 30 || data.pricing?.noteRate !== data.inputs.interestRate) return false;
+        continue;
+      }
+      if (['loanType','pmiMonthly'].includes(key) && input.rateMode === 'planning' && input.loanType === 'CONVENTIONAL' && input.creditScore < 620 && data.routing?.from === 'CONVENTIONAL' && data.routing?.to === 'FHA' && data.inputs.loanType === 'FHA' && data.inputs.pmiMonthly === null) continue;
       if (data.inputs[key] !== input[key]) return false;
     }
     if (input.loanType === 'VA' && data.inputs.vaFeeStatus !== input.vaFeeStatus) return false;
@@ -198,14 +239,20 @@
       const data = await response.json();
       if (token !== revision) return;
       if (!response.ok) {
-        if (response.status === 400 && data.field && fields[data.field]) {
-          markInvalid($(fields[data.field]), data.error || 'Review your mortgage details.');
+        if (response.status === 400) {
+          if (data.field && fields[data.field]) markInvalid($(fields[data.field]), data.error || 'Review your mortgage details.');
+          else showState('invalid', data.error || 'Review your mortgage details.');
           emit(); return;
         }
         throw new Error('unavailable');
       }
       if (!validResponse(data, payload)) throw new Error('unsupported response');
       result = data;
+      if (data.routing) {
+        $('fi-loan-type').value = data.inputs.loanType;
+        currentInput = capture();
+        routeNote.textContent = data.routing.reason; routeNote.hidden = false;
+      }
       renderResult();
     } catch (_) {
       if (token !== revision) return;
@@ -235,6 +282,7 @@
   for (const [key, id] of Object.entries(fields)) {
     $(id).addEventListener(selectors.has(key) || key === 'termYears' ? 'change' : 'input', () => {
       touched = true; if (key === 'homePrice') homeTouched = true;
+      if (key === 'loanType') routeNote.hidden = true;
       refresh();
     });
   }
@@ -257,8 +305,14 @@
     emit();
   });
   $('fi-retry').addEventListener('click', () => refresh(true));
+  for (const button of [fhaButton, fhaSummaryButton]) button.addEventListener('click', () => {
+    setInputs({loanType:'FHA', rateMode:'planning', interestRate:null, pmiMonthly:null});
+    routeNote.textContent = 'Showing an FHA alternative with its own estimated rate and mortgage insurance. This is not a loan approval or a claim that FHA is cheaper.'; routeNote.hidden = false;
+  });
 
   function setInputs(values = {}) {
+    if (Object.hasOwn(values,'interestRate') && !Object.hasOwn(values,'rateMode')) $('fi-rate-mode').value = values.interestRate === null ? 'planning' : 'quote';
+    if (Object.hasOwn(values,'loanType')) routeNote.hidden = true;
     for (const [key,id] of Object.entries(fields)) {
       if (Object.hasOwn(values,key)) $(id).value = values[key] === null ? '' : String(values[key]);
     }
@@ -266,7 +320,7 @@
     touched = true; homeTouched = true; refresh(true);
   }
   // Existing hosts can consume events and this in-memory API. No financial data is persisted.
-  const api = Object.freeze({ version: '1.1.0', getInputs: handoff, setInputs,
+  const api = Object.freeze({ version: '1.2.0', getInputs: handoff, setInputs,
     refresh: () => refresh(true), refreshAndEmit: () => refresh(true), refreshMortgageEstimate: () => refresh(true),
     getBasicBrain: () => basicBrain ? clone(basicBrain) : null,
     getComp: () => comp ? clone(comp) : null, getMarketIntent: () => market ? clone(market) : null,

@@ -14,9 +14,9 @@ export const RATE_CONFIG = {
   staleAfterDays: 7, points: 0, lockDays: null,
   reference: '780+ score, primary residence, one-unit purchase; conventional reference LTV 90%',
   baseRates: {
-    conventional: {10:6.10,15:6.10,20:6.10,30:6.10},
-    fha: {10:6.10,15:6.10,20:6.10,30:6.10},
-    va: {10:6.10,15:6.10,20:6.10,30:6.10}
+    conventional: {10:6.10,15:6.10,20:6.10,25:6.10,30:6.10},
+    fha: {10:6.10,15:6.10,20:6.10,25:6.10,30:6.10},
+    va: {10:6.10,15:6.10,20:6.10,25:6.10,30:6.10}
   }
 };
 export const CREDIT_MINIMUMS = [780,760,740,720,700,680,660,640,620];
