@@ -1,3 +1,4 @@
+import { summarizeComparison } from './mortgage-comparison.js';
 // Shared complete mortgage calculation, including the existing VA fee overlay.
 import {
   ENGINE_VERSION,
@@ -272,5 +273,25 @@ export function calculateMortgageScenario(body) {
       enriched.dti = null;
     }
 
+    if (body.includeComparisons === true) {
+      const ownershipYears = body.ownershipYears ?? 5;
+      const programs = input.loanType === 'va' ? ['va','conventional','fha'] : ['conventional','fha'];
+      const scenarios = programs.map(loanType => {
+        if (loanType === input.loanType) return summarizeComparison(enriched, ownershipYears);
+        if (loanType === 'conventional' && enriched.mortgage.ltvPercent > 97) return {loanType, available:false,
+          reason:'This comparison models conventional purchases through 97% LTV. Increase down payment or obtain a lender quote for a different program.'};
+        // A selected program's quote is never reused as another program's quote.
+        const alternative = {...input, loanType, loan_type:loanType,
+          interestRate:null, aprOverride:null, apr_override:null,
+          pmiMonthly:null, pmiMonthlyOverride:null, pmi_monthly_override:null,
+          pmiRate:null, pmi_rate:null, includeComparisons:false,
+          financeUpfrontMip:input.financeUpfrontMip, countyLoanLimit:null};
+        try { return summarizeComparison(calculateMortgageScenario(alternative), ownershipYears); }
+        catch (error) { return {loanType, available:false, reason:error.message}; }
+      });
+      enriched.comparison = {ownershipYears, scenarios,
+        note:'Same price, cash down payment and ownership expenses. Alternative rates and standard PMI are planning estimates; selected lender quotes apply only to the selected loan. No automatic switching or approval.',
+        costDefinition:'Borrowing costs = interest + mortgage insurance + upfront loan fees (including financed fees once). Excludes principal repayment, taxes, home insurance, HOA, other closing costs and prepaids.'};
+    }
     return enriched;
 }

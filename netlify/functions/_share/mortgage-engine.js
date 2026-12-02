@@ -1,3 +1,5 @@
+import { pricingDetails, PMI_ANNUAL_PCT, creditIndex, SOURCES } from './mortgage-pricing.js';
+import { FHA_UPFRONT_RATE, fhaPremiumTerms, fhaMipSchedule } from './fha-mortgage-insurance.js';
 // netlify/functions/_share/mortgage-engine.js
 // ============================================================
 // TheWing.ai • Shared Mortgage Engine
@@ -36,7 +38,7 @@
 // //#1) VERSION
 // ============================================================
 
-export const ENGINE_VERSION = "thewing-mortgage-engine-shared-1.2.0";
+export const ENGINE_VERSION = "thewing-mortgage-engine-shared-1.3.0";
 
 // ============================================================
 // //#2) BASIC HELPERS
@@ -145,10 +147,11 @@ export function projectedPmiMonths(loan, rate, years, originalValue, monthlyPmi)
 export function reconcileMortgageTotals(result) {
   const m = result.mortgage, v = result.monthly, input = result.inputs;
   const amort = amortizationTotals(m.loanAmount, m.apr, m.termYears);
-  const pmiMonths = projectedPmiMonths(m.loanAmount, m.apr, m.termYears, m.price, v.pmi);
+  const pmiMonths = result.mortgageInsurance?.schedule ? result.mortgageInsurance.months : projectedPmiMonths(m.loanAmount, m.apr, m.termYears, m.originalValue ?? m.price, v.pmi);
   const tax = input.propertyTaxAnnual / 12 * amort.months;
   const insurance = input.insuranceAnnual / 12 * amort.months;
-  const hoa = v.hoa * amort.months, pmi = v.pmi * pmiMonths;
+  const hoa = v.hoa * amort.months, pmi = result.mortgageInsurance?.schedule
+    ? result.mortgageInsurance.schedule.reduce((sum,x)=>sum+x,0) : v.pmi * pmiMonths;
   const total = round2(amort.totalPaymentsPI + tax + insurance + hoa + pmi);
   Object.assign(result.totals, {
     months:amort.months, pmiMonths,
@@ -162,9 +165,14 @@ export function reconcileMortgageTotals(result) {
   result.upfrontKnown = {
     downPayment:m.downPayment,
     fundingFeePaidAtClosing:round2(Math.max(0, (result.vaFundingFee || 0) - (result.financedFundingFee || 0))),
-    excludes:"Closing costs, prepaid expenses and escrow deposits are not included."
+    upfrontMipPaidAtClosing:round2((result.upfrontMip || 0) - (result.financedMip || 0)),
+    closingCosts:input.closingCosts, prepaidsEscrow:input.prepaidsEscrow,
+    excludes:"Unknown closing costs, prepaid expenses and escrow deposits are excluded."
   };
-  result.upfrontKnown.total = round2(result.upfrontKnown.downPayment + result.upfrontKnown.fundingFeePaidAtClosing);
+  result.upfrontKnown.total = round2(result.upfrontKnown.downPayment + result.upfrontKnown.fundingFeePaidAtClosing + result.upfrontKnown.upfrontMipPaidAtClosing);
+  result.upfrontKnown.cashToClose = input.closingCosts !== null && input.prepaidsEscrow !== null
+    ? round2(result.upfrontKnown.total + input.closingCosts + input.prepaidsEscrow) : null;
+  if (result.mortgageInsurance) result.mortgageInsurance.months = pmiMonths;
   return result;
 }
 
@@ -232,7 +240,20 @@ export function validateMortgageRequest(body) {
   const term = optionalNumber(...groups[4].map(k=>body[k]));
   if (term !== null && (!Number.isInteger(term) || term < 1 || term > 40)) return "Term must be 1 to 40 whole years.";
   const lt = String(body.loanType || body.loan_type || "conventional").toLowerCase();
-  if (!["va","conventional"].includes(lt)) return "FHA and other loan programs are not supported. Use VA or conventional.";
+  if (!["va","conventional","fha"].includes(lt)) return "Unsupported loan program. Use VA, conventional or FHA.";
+  for (const key of ['appraisalValue','countyLoanLimit','incomeAmiPercent','closingCosts','prepaidsEscrow']) {
+    if (body[key] !== undefined && body[key] !== null && body[key] !== '') {
+      const value = optionalNumber(body[key]);
+      if (value === null || value < 0 || value > 100000000 || (['appraisalValue','countyLoanLimit'].includes(key) && value === 0)) return `Invalid ${key}.`;
+    }
+  }
+  for (const [key, choices] of Object.entries({occupancy:['primary','secondHome','investment'],propertyType:['singleFamily','condo','manufactured','twoToFourUnits'],conventionalProgram:['standard','homeReady']})) {
+    if (body[key] !== undefined && !choices.includes(body[key])) return `Invalid ${key}.`;
+  }
+  if (body.ownershipYears !== undefined && (!Number.isInteger(body.ownershipYears) || body.ownershipYears < 1 || body.ownershipYears > 30)) return 'Ownership years must be a whole number from 1 to 30.';
+  for (const key of ['firstTimeBuyer','highCostArea','financeUpfrontMip','includeComparisons']) {
+    if (body[key] !== undefined && typeof body[key] !== 'boolean') return `Invalid ${key}: use true or false.`;
+  }
   return null;
 }
 
@@ -240,39 +261,16 @@ export function validateMortgageRequest(body) {
 // //#3) APR MODEL
 // ============================================================
 
+// Compatibility helpers retain their exports; the main path supplies program/LTV.
 export function aprFromCreditScore(score) {
-  const s = clamp(Math.floor(n0(score) || 720), 300, 850);
-
-  // Deterministic planning APR tiers.
-  // These are estimates, not lender quotes.
-  if (s >= 780) return 6.10;
-  if (s >= 760) return 6.25;
-  if (s >= 740) return 6.45;
-  if (s >= 720) return 6.65;
-  if (s >= 700) return 6.95;
-  if (s >= 680) return 7.25;
-  if (s >= 660) return 7.55;
-  if (s >= 640) return 7.85;
-
-  return 8.25;
+  return resolveApr({creditScore:optionalNumber(score)}).apr;
 }
-
-export function resolveApr({ creditScore, aprOverride } = {}) {
-  const forced = optionalNumber(aprOverride);
-
-  if (forced !== null && forced >= 0) {
-    return {
-      apr: Number(forced.toFixed(4)),
-      aprSource: "override"
-    };
-  }
-
-  const score = clamp(round0(creditScore || 720), 300, 850);
-
-  return {
-    apr: round2(aprFromCreditScore(score)),
-    aprSource: "creditScoreTiers"
-  };
+export function resolveApr({creditScore = null, aprOverride = null, loanType = 'conventional',
+  termYears = 30, ltvPercent = 90, ...attributes} = {}) {
+  const pricing = pricingDetails({occupancy:'primary', propertyType:'singleFamily',
+    conventionalProgram:'standard', incomeAmiPercent:null, ...attributes,
+    creditScore, aprOverride:optionalNumber(aprOverride), loanType, termYears, ltvPercent});
+  return {apr:pricing.noteRate, aprSource:pricing.rateSource, pricing};
 }
 
 // ============================================================
@@ -382,7 +380,7 @@ export function monthlyPmiEstimate({
   if (!["va", "conventional"].includes(lt)) throw new Error("FHA and other loan programs are not supported by this mortgage model.");
   const dp = clamp(n0(downPercent), 0, 100);
   const loan = Math.max(0, n0(loanAmount));
-  const score = clamp(round0(creditScore || 720), 300, 850);
+  const score = optionalNumber(creditScore);
   if (lt === "va" || loan === 0) {
     return {pmiMonthly:0, pmiApplied:false, pmiSource:lt === "va" ? "va_no_monthly_pmi" : "no_loan", warnings};
   }
@@ -425,16 +423,10 @@ export function monthlyPmiEstimate({
     };
   }
 
-  // Planning estimate based on down payment + credit.
-  let annualRate = 0;
-
-  if (dp >= 15) annualRate = 0.0035;
-  else if (dp >= 10) annualRate = 0.0050;
-  else if (dp >= 5) annualRate = 0.0070;
-  else annualRate = 0.0090;
-
-  if (score < 680) annualRate += 0.0010;
-  if (score < 640) annualRate += 0.0015;
+  if (score === null || score < 620) throw Object.assign(new Error('Enter a lender PMI quote when credit is missing or below 620. This is a pricing limitation, not a conventional eligibility decision.'), {statusCode:400});
+  const ltv = 100 - dp;
+  const bucket = ltv <= 85 + 1e-10 ? 0 : ltv <= 90 + 1e-10 ? 1 : ltv <= 95 + 1e-10 ? 2 : 3;
+  const annualRate = PMI_ANNUAL_PCT[creditIndex(score)][bucket] / 100;
 
   const annual = loan * annualRate;
 
@@ -442,6 +434,7 @@ export function monthlyPmiEstimate({
     pmiMonthly: round2(annual / 12),
     pmiApplied: annual > 0,
     pmiSource: "planningEstimate",
+    annualRatePct: annualRate * 100,
     warnings
   };
 }
@@ -576,19 +569,7 @@ export function normalizeMortgageInput(body = {}) {
     downPctRaw
   });
 
-  const creditScore = clamp(
-    round0(
-      firstNumber(
-        body.credit_score,
-        body.creditScore,
-        body.score,
-        body.fico,
-        720
-      )
-    ),
-    300,
-    850
-  );
+  const creditScore = optionalNumber(body.credit_score, body.creditScore, body.score, body.fico);
 
   const termYears = clamp(
     round0(
@@ -763,12 +744,23 @@ export function normalizeMortgageInput(body = {}) {
 
   return {
     price: round2(price),
+    appraisalValue: optionalNumber(body.appraisalValue),
+    occupancy: body.occupancy || 'primary',
+    propertyType: body.propertyType || 'singleFamily',
+    conventionalProgram: body.conventionalProgram || 'standard',
+    firstTimeBuyer: body.firstTimeBuyer === true,
+    highCostArea: body.highCostArea === true,
+    incomeAmiPercent: optionalNumber(body.incomeAmiPercent),
+    countyLoanLimit: optionalNumber(body.countyLoanLimit),
+    closingCosts: optionalNumber(body.closingCosts),
+    prepaidsEscrow: optionalNumber(body.prepaidsEscrow),
+    financeUpfrontMip: body.financeUpfrontMip !== false,
 
     downRaw: downRaw || null,
     downpayment: round2(normalizedDown.downPayment),
     downPayment: round2(normalizedDown.downPayment),
-    downPct: round2(normalizedDown.downPercent),
-    downPercent: round2(normalizedDown.downPercent),
+    downPct: price > 0 ? normalizedDown.downPayment / price * 100 : 0,
+    downPercent: price > 0 ? normalizedDown.downPayment / price * 100 : 0,
     downSource: normalizedDown.downSource,
 
     credit_score: creditScore,
@@ -818,17 +810,35 @@ export function calculateMortgage(inputOrBody = {}) {
       : normalizeMortgageInput(inputOrBody);
 
   const warnings = [];
-  if (!["va", "conventional"].includes(input.loanType)) throw new Error("Unsupported loan type. Use VA or conventional.");
+  if (!["va", "conventional", "fha"].includes(input.loanType)) throw new Error("Unsupported loan type. Use VA, conventional or FHA.");
 
   const price = Math.max(0, input.price);
   const downPayment = clamp(Math.max(0, input.downPayment), 0, price);
   const downPercent = clamp(input.downPercent, 0, 100);
-  const loanAmount = Math.max(0, price - downPayment);
-
-  const aprResult = resolveApr({
-    creditScore: input.creditScore,
-    aprOverride: input.aprOverride
-  });
+  const baseLoanAmount = Math.max(0, price - downPayment);
+  const originalValue = Math.min(price, input.appraisalValue ?? price);
+  const ltvPercent = originalValue > 0 ? baseLoanAmount / originalValue * 100 : 0;
+  const fha = input.loanType === 'fha';
+  if (fha && baseLoanAmount > 0) {
+    if (input.termYears > 30) throw Object.assign(new Error('FHA purchase terms cannot exceed 30 years.'), {statusCode:400});
+    if (input.occupancy !== 'primary') throw Object.assign(new Error('This FHA purchase model requires a primary residence.'), {statusCode:400});
+    if (input.creditScore !== null && input.creditScore < 500) throw Object.assign(new Error('FHA: the entered credit score is below this model’s minimum of 500.'), {statusCode:400});
+    const maxLtv = input.creditScore !== null && input.creditScore < 580 ? 90 : 96.5;
+    if (ltvPercent > maxLtv + 1e-10) throw Object.assign(new Error(`FHA: this credit score requires LTV at or below ${maxLtv}% (based on the lower of price and appraisal).`), {statusCode:400});
+    if (input.pmiMonthlyOverride !== null || input.pmiRate !== null) warnings.push('FHA uses HUD MIP; a conventional PMI override is not applied.');
+  }
+  if (input.loanType === 'conventional' && ltvPercent > 80 &&
+      (input.occupancy !== 'primary' || input.propertyType !== 'singleFamily') &&
+      input.pmiMonthlyOverride === null && input.pmiRate === null) {
+    throw Object.assign(new Error('Enter a lender PMI quote for this occupancy or property type.'), {statusCode:400});
+  }
+  const upfrontMip = fha ? round2(baseLoanAmount * FHA_UPFRONT_RATE) : 0;
+  const financedMip = fha && input.financeUpfrontMip ? upfrontMip : 0;
+  const loanAmount = round2(baseLoanAmount + financedMip);
+  const aprResult = resolveApr({...input, ltvPercent,
+    aprOverride:baseLoanAmount === 0 && input.aprOverride === null ? 0 : input.aprOverride});
+  warnings.push(...aprResult.pricing.warnings);
+  if (input.countyLoanLimit !== null && baseLoanAmount > input.countyLoanLimit) warnings.push('Base loan exceeds the entered county/program loan limit. This pricing model is not a jumbo-loan quote.');
 
   const apr = aprResult.apr;
   const aprSource = aprResult.aprSource;
@@ -843,9 +853,15 @@ export function calculateMortgage(inputOrBody = {}) {
   const insurance = input.insuranceAnnual / 12;
   const hoa = input.hoaMonthly;
 
-  const pmiResult = monthlyPmiEstimate({
+  const fhaTerms = fha ? fhaPremiumTerms(baseLoanAmount, originalValue, input.termYears) : null;
+  const mipSchedule = fha ? fhaMipSchedule(loanAmount, apr, round2(principalInterest),
+    baseLoanAmount > 0 ? fhaTerms.annualRate : 0, input.financeUpfrontMip,
+    baseLoanAmount > 0 ? fhaTerms.durationYears : 0, input.termYears) : null;
+  const pmiResult = fha ? {pmiMonthly:mipSchedule[0] || 0, pmiApplied:baseLoanAmount > 0,
+    pmiSource:'fhaHudSchedule', annualRatePct:baseLoanAmount > 0 ? fhaTerms.annualRate * 100 : 0,
+    warnings:['FHA MIP is a first-year monthly estimate and is recalculated annually on declining balances.']} : monthlyPmiEstimate({
     loanType: input.loanType,
-    downPercent,
+    downPercent:100-ltvPercent,
     loanAmount,
     creditScore: input.creditScore,
     pmiRate: input.pmiRate,
@@ -876,8 +892,8 @@ export function calculateMortgage(inputOrBody = {}) {
   const totalTaxPaid = propertyTax * amort.months;
   const totalInsurancePaid = insurance * amort.months;
   const totalHoaPaid = hoa * amort.months;
-  const pmiMonths = projectedPmiMonths(loanAmount, apr, input.termYears, price, pmi);
-  const totalPmiPaid = pmi * pmiMonths;
+  const pmiMonths = fha ? mipSchedule.filter(x=>x>0).length : projectedPmiMonths(loanAmount, apr, input.termYears, originalValue, pmi);
+  const totalPmiPaid = fha ? mipSchedule.reduce((sum,x)=>sum+x,0) : pmi * pmiMonths;
 
   const totalOutOfPocket =
     amort.total_payments_pi +
@@ -892,6 +908,7 @@ export function calculateMortgage(inputOrBody = {}) {
     downpayment: round2(downPayment),
     downPercent: round2(downPercent),
     downpayment_pct: round2(downPercent),
+    originalValue, ltvPercent, baseLoanAmount,
     loanAmount: round2(loanAmount),
     loan_amount: round2(loanAmount),
     creditScore: input.creditScore,
@@ -930,7 +947,7 @@ export function calculateMortgage(inputOrBody = {}) {
   const totals = {
     months: amort.months,
     pmiMonths,
-    assumptions: "Fixed interest rate; unchanged tax, insurance and HOA; PMI projection assumes current payments and original value equal to price. Excludes upfront cash, repairs and utilities.",
+    assumptions: "Fixed interest rate; unchanged tax, insurance and HOA; PMI projection assumes current payments and original value equal to the lower of price and entered appraisal. FHA premiums follow the annual schedule. Excludes upfront cash, repairs and utilities.",
 
     principalInterestTotal: round2(amort.total_payments_pi),
     principal_interest_total: round2(amort.total_payments_pi),
@@ -957,6 +974,15 @@ export function calculateMortgage(inputOrBody = {}) {
   return {
     ok: true,
     engineVersion: ENGINE_VERSION,
+    pricing: aprResult.pricing,
+    upfrontMip, financedMip,
+    mortgageInsurance: {type:fha ? 'FHA MIP' : input.loanType === 'va' ? 'None' : 'PMI',
+      source:pmiResult.pmiSource, rulesAsOf:'2026-12-03',
+      sourceUrl:fha ? SOURCES.fha : null,
+      premiumBasis:fha ? 'HUD annual-average scheduled balance' : 'Illustrative borrower-paid standard-coverage PMI or user quote',
+      annualRatePct:pmiResult.annualRatePct ?? null,
+      months:pmiMonths, schedule:mipSchedule,
+      note:fha ? 'First-year monthly MIP; premiums decline annually. Duration follows original LTV.' : 'PMI termination assumes current payments and scheduled 78% original LTV (or loan midpoint).'},
 
     inputs: input,
     mortgage,

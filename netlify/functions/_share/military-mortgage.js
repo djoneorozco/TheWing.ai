@@ -8,8 +8,8 @@ export const MILITARY_MORTGAGE_CONTRACT = 'military-mortgage-v1';
 // Verified against HUD Handbook 4000.1, revised 2026-08-12, printed page 1749.
 const FHA_SOURCE = 'https://www.hud.gov/sites/dfiles/OCHCO/documents/2023-05hsgml.pdf';
 const VA_SOURCE = 'https://www.va.gov/housing-assistance/home-loans/funding-fee-and-closing-costs/';
-const FHA_UPFRONT_RATE = 0.0175;
-const FHA_MIP_BASE_THRESHOLD = 726200; // HUD 4000.1 Appendix 1.0, March 20, 2023 table.
+import { FHA_UPFRONT_RATE, fhaPremiumTerms, fhaFirstYearMonthlyMip } from './fha-mortgage-insurance.js';
+export { fhaPremiumTerms, fhaFirstYearMonthlyMip } from './fha-mortgage-insurance.js';
 
 function invalid(field, message) {
   throw Object.assign(new Error(message), { code: 'INVALID_INPUT', field });
@@ -28,33 +28,6 @@ function number(body, key, min, max, optional = false) {
 function choice(body, key, values) {
   if (!values.includes(body[key])) invalid(key, `Choose a valid ${key}.`);
   return body[key];
-}
-
-// Standard FHA forward purchase loans only; no streamline/203(k)/special programs.
-// Premium table: HUD Mortgagee Letter 2023-05, Appendix 1.0.
-export function fhaPremiumTerms(baseLoan, price, years) {
-  const ltv = baseLoan / price;
-  const high = baseLoan > FHA_MIP_BASE_THRESHOLD;
-  const annualRate = years > 15
-    ? (high ? (ltv > 0.95 ? 0.0075 : 0.0070) : (ltv > 0.95 ? 0.0055 : 0.0050))
-    : (high ? (ltv > 0.90 ? 0.0065 : ltv > 0.78 ? 0.0040 : 0.0015) : (ltv > 0.90 ? 0.0040 : 0.0015));
-  return { annualRate, durationYears: ltv <= 0.90 ? Math.min(11, years) : years };
-}
-
-// HUD monthly premium method: first 12 opening balances, cent-rounded interest,
-// annual premium rounded before removing financed upfront MIP, then /12.
-// https://www.glb.hud.gov/hud-partners/housing-premium-calculation
-export function fhaFirstYearMonthlyMip(loan, interestRate, payment, annualRate, financed) {
-  if (loan === 0) return 0;
-  let balance = loan, sum = balance;
-  for (let month = 1; month < 12; month++) {
-    const interest = round2(round2(balance * interestRate) / 1200);
-    balance = round2(Math.max(0, balance + interest - payment));
-    sum += balance;
-  }
-  let annual = round2(sum / 12 * annualRate);
-  if (financed) annual = round2(annual / (1 + FHA_UPFRONT_RATE));
-  return round2(annual / 12);
 }
 
 export function calculateMilitaryMortgage(body) {

@@ -1209,3 +1209,18 @@ select{
 #pcsu-mortgage-shell #vaOptions{margin-top:18px}
 @media(max-width:600px){#pcsu-mortgage-shell .pcsu-stage{padding:16px 10px 32px}#pcsu-mortgage-shell .panel{padding:18px}#pcsu-mortgage-shell .kv-row{flex-wrap:wrap}#pcsu-mortgage-shell .kv-val{max-width:100%}}
 @media(prefers-reduced-motion:reduce){#pcsu-mortgage-shell *,#pcsu-mortgage-shell *::before,#pcsu-mortgage-shell *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Pricing/comparison additions retain the existing calculator layout. */
+#pcsu-mortgage-shell .pricing-inputs { margin:16px 0; }
+#pcsu-mortgage-shell .pricing-inputs summary { cursor:pointer; padding:12px 0; }
+#pcsu-mortgage-shell .comparison-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:16px; margin-top:16px; }
+#pcsu-mortgage-shell .comparison-card { min-width:0; border:1px solid rgba(255,255,255,.16); border-radius:16px; padding:16px; overflow-wrap:anywhere; }
+#pcsu-mortgage-shell .comparison-card h3 { margin:0 0 12px; font-size:16px; }
+#pcsu-mortgage-shell .comparison-card p { font-size:13px; line-height:1.6; margin:8px 0; }
+#pcsu-mortgage-shell .comparison-card summary { cursor:pointer; font-size:13px; }
+/* The generic score ring appears later in the original stylesheet. Keep the
+   hero ring within its 128px grid track at tablet widths. */
+#pcsu-mortgage-shell .hero-score-ring { width:118px; height:118px; }
+#pcsu-mortgage-shell .hero-score-ring::before { inset:11px; }
+#pcsu-mortgage-shell .dashboard-stack, #pcsu-mortgage-shell .panel { min-width:0; }
+#pcsu-mortgage-shell #cashToCloseOut { white-space:normal; overflow-wrap:anywhere; }

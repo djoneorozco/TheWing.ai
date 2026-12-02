@@ -1,4 +1,4 @@
-/* PCSUnited Mortgage Calculator v2.0.0
+/* PCSUnited Mortgage Calculator v2.1.0
  * UI, validation and profile transport only. Mortgage/pay math stays in TheWing.
  * Detailed financial inputs remain in memory. See INSTALL.txt for the parent bridge.
  */
@@ -8,7 +8,7 @@
     const root = document.getElementById('pcsu-mortgage-shell');
     if (!root || root.dataset.mortgageMounted) return;
     root.dataset.mortgageMounted = 'true';
-    const VERSION = '2.0.0';
+    const VERSION = '2.1.0';
     const CATALOG = [{"id":"altus","name":"Altus AFB","api":"Altus AFB","fileName":"Altus.json","snapshot":null,"aliases":["Altus AFB","Altus","Altus.json"]},{"id":"barksdale","name":"Barksdale AFB","api":"Barksdale AFB","fileName":"Barksdale.json","snapshot":{"value":"Barksdale AFB","fileKey":"Barksdale","zip":"71110"},"aliases":["Barksdale AFB","Barksdale","Barksdale.json"]},{"id":"beale","name":"Beale AFB","api":"Beale AFB","fileName":"Beale.json","snapshot":{"value":"Beale AFB","fileKey":"Beale","zip":"95903"},"aliases":["Beale AFB","Beale","Beale.json"]},{"id":"cannon","name":"Cannon AFB","api":"Cannon AFB","fileName":"Cannon.json","snapshot":{"value":"Cannon AFB","fileKey":"Cannon","zip":"88103"},"aliases":["Cannon AFB","Cannon","Cannon.json"]},{"id":"columbus","name":"Columbus AFB","api":"Columbus AFB","fileName":"Columbus.json","snapshot":null,"aliases":["Columbus AFB","Columbus","Columbus.json"]},{"id":"creech","name":"Creech AFB","api":"Creech AFB","fileName":"Creech.json","snapshot":null,"aliases":["Creech AFB","Creech","Creech.json"]},{"id":"davismonthan","name":"Davis-Monthan AFB","api":"Davis-Monthan AFB","fileName":"Davis-Monthan.json","snapshot":{"value":"Davis-Monthan AFB","fileKey":"Davis-Monthan","zip":"85707"},"aliases":["Davis-Monthan AFB","Davis-Monthan","Davis-Monthan.json"]},{"id":"dover","name":"Dover AFB","api":"Dover AFB","fileName":"Dover.json","snapshot":{"value":"Dover AFB","fileKey":"Dover","zip":"19902"},"aliases":["Dover AFB","Dover","Dover.json"]},{"id":"dyess","name":"Dyess AFB","api":"Dyess AFB","fileName":"Dyess.json","snapshot":{"value":"Dyess AFB","fileKey":"Dyess","zip":"79607"},"aliases":["Dyess AFB","Dyess","Dyess.json"]},{"id":"edwards","name":"Edwards AFB","api":"Edwards AFB","fileName":"Edwards.json","snapshot":null,"aliases":["Edwards AFB","Edwards","Edwards.json"]},{"id":"eglin","name":"Eglin AFB","api":"Eglin AFB","fileName":"Eglin.json","snapshot":{"value":"Eglin AFB","fileKey":"Eglin","zip":"32542"},"aliases":["Eglin AFB","Eglin","Eglin.json"]},{"id":"eielson","name":"Eielson AFB","api":"Eielson AFB","fileName":"Eielson.json","snapshot":null,"aliases":["Eielson AFB","Eielson","Eielson.json"]},{"id":"ellsworth","name":"Ellsworth AFB","api":"Ellsworth AFB","fileName":"Ellsworth.json","snapshot":null,"aliases":["Ellsworth AFB","Ellsworth","Ellsworth.json"]},{"id":"fewarren","name":"F. E. Warren AFB","api":"F.E. Warren AFB","fileName":"F.E-Warren.json","snapshot":{"value":"F.E-Warren AFB","fileKey":"F.E-Warren","zip":"82005"},"aliases":["F. E. Warren AFB","F-E-Warren","F.E. Warren AFB","F-E-Warren.json","F.E-Warren AFB","F.E-Warren"]},{"id":"fairchild","name":"Fairchild AFB","api":"Fairchild AFB","fileName":"Fairchild.json","snapshot":{"value":"Fairchild AFB","fileKey":"Fairchild","zip":"99011"},"aliases":["Fairchild AFB","Fairchild","Fairchild.json"]},{"id":"fortsamhouston","name":"Joint Base San Antonio-Fort Sam Houston","api":"JBSA-Fort Sam Houston","fileName":"Fort-Sam-Houston.json","snapshot":{"value":"Fort-Sam-Houston AFB","fileKey":"Fort-Sam-Houston","zip":"78234"},"aliases":["Fort-Sam-Houston AFB","Fort-Sam-Houston","JBSA-Fort Sam Houston"]},{"id":"goodfellow","name":"Goodfellow AFB","api":"Goodfellow AFB","fileName":"Goodfellow.json","snapshot":null,"aliases":["Goodfellow AFB","Goodfellow","Goodfellow.json"]},{"id":"grandforks","name":"Grand Forks AFB","api":"Grand Forks AFB","fileName":"Grand-Forks.json","snapshot":null,"aliases":["Grand Forks AFB","Grand-Forks","Grand-Forks.json"]},{"id":"hanscom","name":"Hanscom AFB","api":"Hanscom AFB","fileName":"Hanscom.json","snapshot":null,"aliases":["Hanscom AFB","Hanscom","Hanscom.json"]},{"id":"hill","name":"Hill AFB","api":"Hill AFB","fileName":"Hill.json","snapshot":null,"aliases":["Hill AFB","Hill","Hill.json"]},{"id":"holloman","name":"Holloman AFB","api":"Holloman AFB","fileName":"Holloman.json","snapshot":{"value":"Holloman AFB","fileKey":"Holloman","zip":"88330"},"aliases":["Holloman AFB","Holloman","Holloman.json"]},{"id":"hurlburt","name":"Hurlburt Field","api":"Hurlburt Field","fileName":"Hurlburt.json","snapshot":{"value":"Hurlburt AFB","fileKey":"Hurlburt","zip":"32544"},"aliases":["Hurlburt Field","Hurlburt","Hurlburt.json","Hurlburt AFB"]},{"id":"andrews","name":"Joint Base Andrews","api":"Andrews AFB","fileName":"Andrews.json","snapshot":{"value":"Andrews AFB","fileKey":"Andrews","zip":"20762"},"aliases":["Joint Base Andrews","Andrews","Andrews AFB","Andrews.json"]},{"id":"charleston","name":"Joint Base Charleston","api":"Charleston AFB","fileName":"Charleston.json","snapshot":{"value":"Charleston AFB","fileKey":"Charleston","zip":"29404"},"aliases":["Joint Base Charleston","Charleston","Charleston AFB","Charleston.json"]},{"id":"elmendorf","name":"Joint Base Elmendorf-Richardson","api":"Elmendorf AFB","fileName":"Elmendorf.json","snapshot":{"value":"Elmendorf AFB","fileKey":"Elmendorf","zip":"99506"},"aliases":["Joint Base Elmendorf-Richardson","Elmendorf","Elmendorf AFB","Elmendorf.json"]},{"id":"langley","name":"Joint Base Langley-Eustis","api":"Langley AFB","fileName":"Langley.json","snapshot":{"value":"Langley AFB","fileKey":"Langley","zip":"23665"},"aliases":["Joint Base Langley-Eustis","Langley","Langley AFB","Langley.json"]},{"id":"mcchord","name":"Joint Base Lewis-McChord","api":"McChord Field","fileName":"McChord.json","snapshot":null,"aliases":["Joint Base Lewis-McChord","McChord","McChord.json","McChord Field"]},{"id":"mcguire","name":"Joint Base McGuire-Dix-Lakehurst","api":"McGuire AFB","fileName":"McGuire.json","snapshot":{"value":"McGuire AFB","fileKey":"McGuire","zip":"08641"},"aliases":["Joint Base McGuire-Dix-Lakehurst","McGuire","McGuire AFB","McGuire.json"]},{"id":"hickam","name":"Joint Base Pearl Harbor-Hickam","api":"Joint Base Pearl Harbor-Hickam","fileName":"Hickam.json","snapshot":null,"aliases":["Joint Base Pearl Harbor-Hickam","Hickam","Hickam.json"]},{"id":"lackland","name":"Joint Base San Antonio-Lackland","api":"Lackland AFB","fileName":"Lackland.json","snapshot":{"value":"Lackland AFB","fileKey":"Lackland","zip":"78236"},"aliases":["Joint Base San Antonio-Lackland","Lackland","Lackland AFB","Lackland.json","JBSA-Lackland","Lackland Air Force Base"]},{"id":"randolph","name":"Joint Base San Antonio-Randolph","api":"JBSA-Randolph","fileName":"Randolph.json","snapshot":{"value":"Randolph AFB","fileKey":"Randolph","zip":"78150"},"aliases":["Joint Base San Antonio-Randolph","Randolph","JBSA-Randolph","Randolph.json","Randolph AFB"]},{"id":"keesler","name":"Keesler AFB","api":"Keesler AFB","fileName":"Keesler.json","snapshot":{"value":"Keesler AFB","fileKey":"Keesler","zip":"39534"},"aliases":["Keesler AFB","Keesler","Keesler.json"]},{"id":"kirtland","name":"Kirtland AFB","api":"Kirtland AFB","fileName":"Kirtland.json","snapshot":{"value":"Kirtland AFB","fileKey":"Kirtland","zip":"87117"},"aliases":["Kirtland AFB","Kirtland","Kirtland.json"]},{"id":"laughlin","name":"Laughlin AFB","api":"Laughlin AFB","fileName":"Laughlin.json","snapshot":{"value":"Laughlin AFB","fileKey":"Laughlin","zip":"78843"},"aliases":["Laughlin AFB","Laughlin","Laughlin.json"]},{"id":"littlerock","name":"Little Rock AFB","api":"Little Rock AFB","fileName":"Little-Rock.json","snapshot":{"value":"Little-Rock AFB","fileKey":"Little-Rock","zip":"72099"},"aliases":["Little-Rock AFB","Little-Rock","Little Rock AFB"]},{"id":"losangeles","name":"Los Angeles AFB","api":"Los Angeles AFB","fileName":"Los-Angeles.json","snapshot":null,"aliases":["Los Angeles AFB","Los-Angeles","Los-Angeles.json"]},{"id":"luke","name":"Luke AFB","api":"Luke AFB","fileName":"Luke.json","snapshot":{"value":"Luke AFB","fileKey":"Luke","zip":"85309"},"aliases":["Luke AFB","Luke","Luke.json"]},{"id":"macdill","name":"MacDill AFB","api":"MacDill AFB","fileName":"MacDill.json","snapshot":{"value":"MacDill AFB","fileKey":"MacDill","zip":"33621"},"aliases":["MacDill AFB","MacDill","MacDill.json"]},{"id":"malmstrom","name":"Malmstrom AFB","api":"Malmstrom AFB","fileName":"Malmstrom.json","snapshot":{"value":"Malmstrom AFB","fileKey":"Malmstrom","zip":"59402"},"aliases":["Malmstrom AFB","Malmstrom","Malmstrom.json"]},{"id":"maxwell","name":"Maxwell AFB","api":"Maxwell AFB","fileName":"Maxwell.json","snapshot":{"value":"Maxwell AFB","fileKey":"Maxwell","zip":"36112"},"aliases":["Maxwell AFB","Maxwell","Maxwell.json"]},{"id":"mcconnell","name":"McConnell AFB","api":"McConnell AFB","fileName":"McConnell.json","snapshot":{"value":"McConnell AFB","fileKey":"McConnell","zip":"67221"},"aliases":["McConnell AFB","McConnell","McConnell.json"]},{"id":"minot","name":"Minot AFB","api":"Minot AFB","fileName":"Minot.json","snapshot":{"value":"Minot AFB","fileKey":"Minot","zip":"58705"},"aliases":["Minot AFB","Minot","Minot.json"]},{"id":"moody","name":"Moody AFB","api":"Moody AFB","fileName":"Moody.json","snapshot":{"value":"Moody AFB","fileKey":"Moody","zip":"31699"},"aliases":["Moody AFB","Moody","Moody.json"]},{"id":"mountainhome","name":"Mountain Home AFB","api":"Mountain Home AFB","fileName":"Mountain-Home.json","snapshot":{"value":"Mountain-Home AFB","fileKey":"Mountain-Home","zip":"83648"},"aliases":["Mountain Home AFB","Mountain-Home","Mountain-Home.json","Mountain-Home AFB"]},{"id":"nellis","name":"Nellis AFB","api":"Nellis AFB","fileName":"Nellis.json","snapshot":{"value":"Nellis AFB","fileKey":"Nellis","zip":"89191"},"aliases":["Nellis AFB","Nellis","Nellis.json"]},{"id":"offutt","name":"Offutt AFB","api":"Offutt AFB","fileName":"Offutt.json","snapshot":{"value":"Offutt AFB","fileKey":"Offutt","zip":"68113"},"aliases":["Offutt AFB","Offutt","Offutt.json"]},{"id":"patrick","name":"Patrick SFB","api":"Patrick SFB","fileName":"Patrick.json","snapshot":null,"aliases":["Patrick SFB","Patrick","Patrick.json"]},{"id":"peterson","name":"Peterson SFB","api":"Peterson SFB","fileName":"Peterson.json","snapshot":{"value":"Peterson AFB","fileKey":"Peterson","zip":"80914"},"aliases":["Peterson SFB","Peterson","Peterson.json","Peterson AFB"]},{"id":"robins","name":"Robins AFB","api":"Robins AFB","fileName":"Robins.json","snapshot":{"value":"Robins AFB","fileKey":"Robins","zip":"31098"},"aliases":["Robins AFB","Robins","Robins.json"]},{"id":"schriever","name":"Schriever SFB","api":"Schriever SFB","fileName":"Schriever.json","snapshot":null,"aliases":["Schriever SFB","Schriever","Schriever.json"]},{"id":"scott","name":"Scott AFB","api":"Scott AFB","fileName":"Scott.json","snapshot":{"value":"Scott AFB","fileKey":"Scott","zip":"62225"},"aliases":["Scott AFB","Scott","Scott.json"]},{"id":"seymourjohnson","name":"Seymour Johnson AFB","api":"Seymour Johnson AFB","fileName":"Seymour-Johnson.json","snapshot":{"value":"Seymour-Johnson AFB","fileKey":"Seymour-Johnson","zip":"27531"},"aliases":["Seymour Johnson AFB","Seymour-Johnson","Seymour-Johnson.json","Seymour-Johnson AFB"]},{"id":"shaw","name":"Shaw AFB","api":"Shaw AFB","fileName":"Shaw.json","snapshot":{"value":"Shaw AFB","fileKey":"Shaw","zip":"29152"},"aliases":["Shaw AFB","Shaw","Shaw.json"]},{"id":"sheppard","name":"Sheppard AFB","api":"Sheppard AFB","fileName":"Sheppard.json","snapshot":{"value":"Sheppard AFB","fileKey":"Sheppard","zip":"76311"},"aliases":["Sheppard AFB","Sheppard","Sheppard.json"]},{"id":"tinker","name":"Tinker AFB","api":"Tinker AFB","fileName":"Tinker.json","snapshot":{"value":"Tinker AFB","fileKey":"Tinker","zip":"73145"},"aliases":["Tinker AFB","Tinker","Tinker.json"]},{"id":"travis","name":"Travis AFB","api":"Travis AFB","fileName":"Travis.json","snapshot":{"value":"Travis AFB","fileKey":"Travis","zip":"94535"},"aliases":["Travis AFB","Travis","Travis.json"]},{"id":"tyndall","name":"Tyndall AFB","api":"Tyndall AFB","fileName":"Tyndall.json","snapshot":{"value":"Tyndall AFB","fileKey":"Tyndall","zip":"32403"},"aliases":["Tyndall AFB","Tyndall","Tyndall.json"]},{"id":"airforceacademy","name":"U.S. Air Force Academy","api":"U.S. Air Force Academy","fileName":"Air-Force-Academy.json","snapshot":null,"aliases":["U.S. Air Force Academy","Air-Force-Academy","Air-Force-Academy.json"]},{"id":"vance","name":"Vance AFB","api":"Vance AFB","fileName":"Vance.json","snapshot":null,"aliases":["Vance AFB","Vance","Vance.json"]},{"id":"vandenberg","name":"Vandenberg SFB","api":"Vandenberg SFB","fileName":"Vandenberg.json","snapshot":null,"aliases":["Vandenberg SFB","Vandenberg","Vandenberg.json"]},{"id":"whiteman","name":"Whiteman AFB","api":"Whiteman AFB","fileName":"Whiteman.json","snapshot":{"value":"Whiteman AFB","fileKey":"Whiteman","zip":"65305"},"aliases":["Whiteman AFB","Whiteman"]},{"id":"wrightpatterson","name":"Wright-Patterson AFB","api":"Wright-Patterson AFB","fileName":"Wright-Patterson.json","snapshot":{"value":"Wright-Patterson AFB","fileKey":"Wright-Patterson","zip":"45433"},"aliases":["Wright-Patterson AFB","Wright-Patterson","Wright-Patterson.json"]}];
     const GRADES = 'E-1 E-2 E-3 E-4 E-5 E-6 E-7 E-8 E-9 W-1 W-2 W-3 W-4 W-5 O-1E O-2E O-3E O-1 O-2 O-3 O-4 O-5 O-6 O-7 O-8 O-9 O-10'.split(' ');
     const API = document.querySelector('meta[name="thewing-api-base"]')?.content || 'https://thewing.netlify.app/api';
@@ -56,18 +56,24 @@
         taxRate:number(val('taxRate')), insuranceMonthly:number(val('insuranceMonthly')),
         hoaMonthly:number(val('hoaMonthly')), pmiMonthly:number(val('pmiMonthly')),
         takeHomeMonthly:number(val('takeHomeMonthly')), obligations:number(val('monthlyObligations')),
+        appraisalValue:number(val('appraisalValue')), countyLoanLimit:number(val('countyLoanLimit')),
+        closingCosts:number(val('closingCosts')), prepaidsEscrow:number(val('prepaidsEscrow')),
+        occupancy:val('occupancy'), propertyType:val('propertyType'), conventionalProgram:val('conventionalProgram'),
+        firstTimeBuyer:val('firstTimeBuyer') === 'yes', highCostArea:val('highCostArea') === 'yes',
+        incomeAmiPercent:number(val('incomeAmiPercent')), ownershipYears:number(val('ownershipYears')),
+        financeUpfrontMip:val('financeUpfrontMip') === 'financed',
         priorUse:val('priorUse'), fundingFeeExempt:val('fundingFeeExempt'), financeFundingFee:val('financeFundingFee')
       };
     }
     function validateMortgage() {
-      const ids = ['homePrice','downPayment','interestRate','creditScore','termYears','taxRate','insuranceMonthly','hoaMonthly','pmiMonthly','takeHomeMonthly','monthlyObligations'];
+      const ids = ['homePrice','downPayment','interestRate','creditScore','termYears','taxRate','insuranceMonthly','hoaMonthly','pmiMonthly','takeHomeMonthly','monthlyObligations','appraisalValue','countyLoanLimit','closingCosts','prepaidsEscrow','incomeAmiPercent'];
       for (const id of ids) {
         const e = $(id);
         if (e && !e.disabled && !e.checkValidity()) return {message: (root.querySelector('label[for="'+id+'"]')?.textContent || id) + ': ' + e.validationMessage, id};
       }
       const i = collectInputs();
       if (i.downPayment > i.homePrice) return {message:'Down payment cannot exceed home price.', id:'downPayment'};
-      if (i.interestRate === null && i.creditScore === null) return {message:'Enter an interest rate or credit score for a clearly labeled planning rate.', id:'interestRate'};
+      if (i.downPayment < i.homePrice && i.interestRate === null && i.creditScore === null) return {message:'Enter an interest rate or credit score for a clearly labeled planning rate.', id:'interestRate'};
       if (i.loanType === 'va' && i.downPayment < i.homePrice) {
         for (const id of ['fundingFeeExempt','priorUse','financeFundingFee']) {
           if (id !== 'fundingFeeExempt' && i.fundingFeeExempt === 'yes') continue;
@@ -81,8 +87,13 @@
       const p = {price:i.homePrice, downPayment:i.downPayment, creditScore:i.creditScore,
         interestRate:i.interestRate, termYears:i.termYears, loanType:i.loanType,
         propertyTaxPercent:i.taxRate, insuranceMonthly:i.insuranceMonthly, hoaMonthly:i.hoaMonthly,
-        pmiMonthly:i.loanType === 'va' ? null : i.pmiMonthly,
+        pmiMonthly:i.loanType === 'conventional' ? i.pmiMonthly : null,
         takeHomeMonthly:i.takeHomeMonthly, otherExpensesMonthly:i.obligations,
+        appraisalValue:i.appraisalValue, countyLoanLimit:i.countyLoanLimit,
+        closingCosts:i.closingCosts, prepaidsEscrow:i.prepaidsEscrow,
+        occupancy:i.occupancy, propertyType:i.propertyType, conventionalProgram:i.conventionalProgram,
+        firstTimeBuyer:i.firstTimeBuyer, highCostArea:i.highCostArea, incomeAmiPercent:i.incomeAmiPercent,
+        financeUpfrontMip:i.financeUpfrontMip, ownershipYears:i.ownershipYears, includeComparisons:true,
         source:'pcsunited.mortgage.' + VERSION};
       if (i.loanType === 'va') Object.assign(p, {
         priorUse:i.priorUse || 'first_use', fundingFeeExempt:i.fundingFeeExempt === 'yes',
@@ -195,18 +206,57 @@
       for (const [id,key] of Object.entries({allInPayment:'allIn','hero-payment':'allIn',piPayment:'pi',taxMonthly:'tax',insuranceOut:'insurance',hoaOut:'hoa',pmiOut:'pmi'})) text(id,money(m?.[key]));
       text('loanAmount', loan ? money(loan.loanAmount) + ' loan' : '— loan');
       text('rateLine', loan ? loan.apr.toFixed(4).replace(/0+$/,'').replace(/\.$/,'') + '% interest • ' + loan.termYears + ' years' : 'Interest rate shown after calculation');
-      text('mortgageSource', r ? 'TheWing.ai • ' + (r.aprSource === 'override' ? 'User-entered interest rate' : 'Credit-tier planning assumption; not a lender quote') : 'Complete the inputs to calculate.');
+      text('mortgageSource', r ? 'TheWing.ai • ' + (r.aprSource === 'override' ? 'User-entered interest rate' : 'Credit / LTV planning estimate; not a lender quote') : 'Complete the inputs to calculate.');
       text('totalInterestOut',money(r?.totals.totalInterest));
       text('scheduledPaymentsOut',money(r?.totals.scheduledHousingPayments));
       text('pmiDurationOut',r ? r.totals.pmiMonths + ' months projected' : '—');
       text('upfrontKnownOut',money(r?.upfrontKnown?.total));
-      text('fundingFeeUpfrontOut',money(r?.upfrontKnown?.fundingFeePaidAtClosing));
+      text('fundingFeeUpfrontOut',r ? money((r.upfrontKnown?.fundingFeePaidAtClosing || 0) + (r.upfrontKnown?.upfrontMipPaidAtClosing || 0)) : '—');
+      text('cashToCloseOut',r?.upfrontKnown?.cashToClose === null ? 'Enter closing costs and prepaids' : money(r?.upfrontKnown?.cashToClose));
+      text('upfrontMipOut',money(r?.upfrontMip));
+      text('miLabel',r?.mortgageInsurance?.type || 'Mortgage Insurance');
+      renderPricing(r); renderComparison(r);
       const notes = r?.meta?.warnings || [];
       text('mortgageWarnings',notes.join(' '));
       const va = val('loanType') === 'va'; $('vaReadinessPanel').hidden = !va;
       text('vaFundingFeeOut', r ? (r.fundingFeeExempt ? 'Exempt — $0.00' : money(r.vaFundingFee)) : '—');
       text('vaTotalLoanOut',money(r?.totalLoanAmount));
       text('vaReadinessNote',r ? 'Funding fee: ' + (r.fundingFeeExempt ? 'exempt' : r.financedFundingFee > 0 ? 'financed' : 'paid at closing') + '. Verify exemption and entitlement with your lender.' : 'Select fee treatment to calculate a VA purchase scenario.');
+    }
+    function renderPricing(r) {
+      const p=r?.pricing;
+      if(!p) {text('pricingDetails','Enter a scenario to see the rate and insurance assumptions.');return;}
+      const rate=p.rateSource==='override' ? 'Using your quoted note rate; credit changes do not replace it.'
+        : `Base ${p.baseRate.toFixed(3)}% + modeled spread ${p.spreadPct.toFixed(3)}%. ${p.stale ? 'Baseline undated or stale — enter a current lender quote.' : 'Baseline dated '+p.asOf+'.'}`;
+      const mi=r.mortgageInsurance;
+      const insurance=mi?.source==='monthlyOverride' ? 'PMI uses your monthly quote.' : mi?.source==='fhaHudSchedule'
+        ? `FHA MIP ${mi.annualRatePct.toFixed(2)}% annually; first-year monthly amount shown. ${mi.months} months projected.`
+        : mi?.annualRatePct !== null && mi?.annualRatePct !== undefined ? `PMI estimate: ${mi.annualRatePct.toFixed(2)}% annually.` : 'Mortgage insurance follows the selected program / quote.';
+      const llpa=p.llpa?.priceAdjustmentPct !== null && p.llpa?.priceAdjustmentPct !== undefined
+        ? ` Fannie Mae base-grid price adjustment: ${p.llpa.priceAdjustmentPct.toFixed(3)}%${p.llpa.waiverAssumed ? ' (waiver assumed)' : ''}. Informational agency fee, not added to your rate or cash to close; other fees may apply.` : '';
+      text('pricingDetails',`Credit tier: ${p.creditTier}. LTV: ${p.ltvPercent.toFixed(2)}%. ${rate} ${insurance}${llpa}`);
+    }
+    function renderComparison(r) {
+      const c=r?.comparison, panel=$('loanComparison'), cards=$('comparisonCards');
+      panel.hidden=!c; cards.replaceChildren(); if(!c) return;
+      text('comparisonNote',c.note); text('comparisonCostDefinition',c.costDefinition);
+      for(const scenario of c.scenarios) {
+        const card=document.createElement('article');card.className='comparison-card';
+        const title=document.createElement('h3');title.textContent=scenario.loanType.toUpperCase()+(scenario.loanType===r.mortgage.loanType ? ' • Selected' : '');card.append(title);
+        const add=(label,value)=>{const row=document.createElement('p');const name=document.createElement('strong');name.textContent=label+': ';row.append(name,document.createTextNode(value));card.append(row);};
+        if(!scenario.available) add('Needs review',scenario.reason);
+        else {
+          add('Note rate',scenario.noteRate.toFixed(4).replace(/0+$/,'').replace(/\.$/,'')+'% • '+(scenario.rateSource==='override' ? 'your quote' : 'planning estimate'));
+          add('Initial payment',money(scenario.monthlyPayment)+'/month');
+          add(scenario.insuranceType,money(scenario.mortgageInsurance)+'/month initially; '+scenario.insuranceMonths+' months projected');
+          add('Known upfront cash',money(scenario.knownUpfrontCash));
+          add('Cash to close',scenario.cashToClose===null ? 'Needs closing costs and prepaids' : money(scenario.cashToClose));
+          for(const horizon of scenario.horizons) add(horizon.years+'-year borrowing costs',money(horizon.total));
+          const details=document.createElement('details'),summary=document.createElement('summary'),note=document.createElement('p');
+          summary.textContent='Assumptions and limits';note.textContent=scenario.warnings.join(' ');details.append(summary,note);card.append(details);
+        }
+        cards.append(card);
+      }
     }
     function renderIncome() {
       const i = state.income, extra = number(val('additionalIncome'));
@@ -283,15 +333,15 @@
       }
     }
     function updateConditional() {
-      const va=val('loanType')==='va'; $('vaOptions').hidden=!va; $('pmiMonthly').disabled=va;
+      const va=val('loanType')==='va'; $('vaOptions').hidden=!va; $('pmiMonthly').disabled=val('loanType')!=='conventional'; $('fhaOptions').hidden=val('loanType')!=='fha';
       const exempt=val('fundingFeeExempt')==='yes';
       $('priorUse').disabled=!va || exempt; $('financeFundingFee').disabled=!va || exempt;
       $('familySize').disabled=val('dependents')==='without';
     }
     function clearAll() {
       invalidateMortgage('Enter a mortgage scenario');
-      for(const id of ['homePrice','downPayment','creditScore','interestRate','taxRate','insuranceMonthly','hoaMonthly','pmiMonthly','takeHomeMonthly','monthlyObligations','additionalIncome','priorUse','fundingFeeExempt','financeFundingFee']) setValue(id,null);
-      setValue('loanType','va'); setValue('termYears','30'); updateConditional(); error('');renderIncome();
+      for(const id of ['homePrice','downPayment','creditScore','interestRate','taxRate','insuranceMonthly','hoaMonthly','pmiMonthly','takeHomeMonthly','monthlyObligations','additionalIncome','priorUse','fundingFeeExempt','financeFundingFee','appraisalValue','countyLoanLimit','closingCosts','prepaidsEscrow','incomeAmiPercent']) setValue(id,null);
+      setValue('loanType','va'); setValue('termYears','30'); setValue('occupancy','primary');setValue('propertyType','singleFamily');setValue('conventionalProgram','standard');setValue('firstTimeBuyer','unknown');setValue('highCostArea','unknown');setValue('ownershipYears','5');setValue('financeUpfrontMip','financed'); updateConditional(); error('');renderIncome();
     }
     root.addEventListener('input',e=>{
       if(e.target.tagName !== 'INPUT') return;
@@ -309,7 +359,7 @@
         if(id==='familySize') patch.familySize=i.familySize;
         publishPatch(patch);updateConditional();renderProfile();invalidatePay();if(payComplete()) payTimer=setTimeout(fetchTheWingPay,350);
       } else if(id==='baseRole') {applyProfile(state.profile);renderProfile();}
-      else if(e.target.tagName==='SELECT') {updateConditional();scheduleMortgage();}
+      else if(e.target.tagName==='SELECT') {if(id==='loanType') {setValue('interestRate',null);setValue('pmiMonthly',null);setValue('countyLoanLimit',null);}updateConditional();scheduleMortgage();}
     });
     $('btn-calc').addEventListener('click',()=>fetchTheWingMortgage({focus:true}));
     $('btn-fetch-pay').addEventListener('click',fetchTheWingPay);

@@ -1,0 +1,22 @@
+name: Mortgage pricing
+on:
+  pull_request:
+    paths:
+      - 'Mortgage-Calculator/**'
+      - 'netlify/functions/mortgage.js'
+      - 'netlify/functions/_share/mortgage-*.js'
+      - 'netlify/functions/_share/fha-mortgage-insurance.js'
+      - 'netlify/functions/_share/military-mortgage.js'
+      - 'scripts/test-mortgage-*.mjs'
+      - 'scripts/test-mortgage-*.cjs'
+      - '.github/workflows/mortgage-pricing.yml'
+  workflow_dispatch:
+jobs:
+  financial-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/test-mortgage-pricing.mjs scripts/test-military-mortgage.mjs scripts/test-finance-utility.mjs scripts/test-finance-mortgage-bridge.mjs scripts/test-pcsu-ask-amy.mjs scripts/test-financial-analysis.mjs scripts/test-tor-financial-guidance.mjs scripts/test-tor-amy.mjs

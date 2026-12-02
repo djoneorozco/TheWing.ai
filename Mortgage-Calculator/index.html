@@ -3,7 +3,7 @@
 <head>
   
   <meta charset="UTF-8" />
-  <meta name="thewing-api-base" content="https://thewing.netlify.app/api" />
+  <meta name="thewing-api-base" content="/api" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
   <title>PCSUnited Mortgage & Budget Snapshot | Mortgage Calculator</title>
@@ -101,7 +101,7 @@
         <div class="mini-card glass">
           <div class="mini-label">All-In Mortgage</div>
           <div class="metric-value" id="hero-payment">$—</div>
-          <div class="metric-caption">P&I + taxes + insurance + HOA + PMI</div>
+          <div class="metric-caption">P&I + taxes + insurance + HOA + mortgage insurance</div>
         </div>
 
         <div class="mini-card glass">
@@ -277,6 +277,7 @@
                   <select id="loanType">
                     <option value="va" selected>VA Loan</option>
                     <option value="conventional">Conventional</option>
+                    <option value="fha">FHA</option>
                   </select>
                 </div>
               </div>
@@ -332,9 +333,29 @@
                  
                 placeholder="Blank = planning estimate" />
               </div>
-            <div class="input-group"><label class="row-label" for="interestRate">Interest Rate % (optional)</label><input class="field-input" id="interestRate" type="number" min="0" step="0.0001" max="30" placeholder="Example: 6.125"/><div class="range-meta">Enter a quoted note rate. Blank uses a credit-tier planning assumption; this is not APR.</div></div><div class="input-group"><label class="row-label" for="termYears">Loan Term</label><div class="select-wrap"><select id="termYears"><option value="30">30 years</option><option value="20">20 years</option><option value="15">15 years</option><option value="10">10 years</option></select></div></div></div>
+            <div class="input-group"><label class="row-label" for="interestRate">Interest Rate % (optional)</label><input class="field-input" id="interestRate" type="number" min="0" step="0.0001" max="30" placeholder="Example: 6.125"/><div class="range-meta">Enter a quoted note rate. Blank estimates from credit, LTV and loan program. Your quote overrides that estimate; this is not APR. Quotes clear when you change loan type.</div></div><div class="input-group"><label class="row-label" for="termYears">Loan Term</label><div class="select-wrap"><select id="termYears"><option value="30">30 years</option><option value="20">20 years</option><option value="15">15 years</option><option value="10">10 years</option></select></div></div></div>
 
-<div id="vaOptions" class="form-grid"><div class="input-group"><label class="row-label" for="fundingFeeExempt">VA Funding Fee Exemption</label><div class="select-wrap"><select id="fundingFeeExempt"><option value="">Please select</option><option value="no">Not exempt / model fee</option><option value="yes">Exempt — confirm eligibility</option></select></div></div><div class="input-group"><label class="row-label" for="priorUse">VA Loan Use</label><div class="select-wrap"><select id="priorUse"><option value="">Please select</option><option value="first_use">First use</option><option value="subsequent_use">Subsequent use</option></select></div></div><div class="input-group"><label class="row-label" for="financeFundingFee">VA Funding Fee Payment</label><div class="select-wrap"><select id="financeFundingFee"><option value="">Please select</option><option value="financed">Finance into loan</option><option value="upfront">Pay at closing</option></select></div></div></div>            <button id="btn-calc" class="primary-btn wide-action" type="button">
+<div id="vaOptions" class="form-grid"><div class="input-group"><label class="row-label" for="fundingFeeExempt">VA Funding Fee Exemption</label><div class="select-wrap"><select id="fundingFeeExempt"><option value="">Please select</option><option value="no">Not exempt / model fee</option><option value="yes">Exempt — confirm eligibility</option></select></div></div><div class="input-group"><label class="row-label" for="priorUse">VA Loan Use</label><div class="select-wrap"><select id="priorUse"><option value="">Please select</option><option value="first_use">First use</option><option value="subsequent_use">Subsequent use</option></select></div></div><div class="input-group"><label class="row-label" for="financeFundingFee">VA Funding Fee Payment</label><div class="select-wrap"><select id="financeFundingFee"><option value="">Please select</option><option value="financed">Finance into loan</option><option value="upfront">Pay at closing</option></select></div></div></div>
+<div id="fhaOptions" class="form-grid" hidden>
+  <div class="input-group"><label class="row-label" for="financeUpfrontMip">FHA Upfront MIP Payment</label><div class="select-wrap"><select id="financeUpfrontMip"><option value="financed">Finance into loan</option><option value="upfront">Pay at closing</option></select></div></div>
+  <p class="range-meta">FHA annual MIP follows loan amount, LTV and term. The conventional PMI quote field does not apply.</p>
+</div>
+<details class="cost-details pricing-inputs"><summary>Pricing assumptions &amp; upfront costs</summary>
+  <p class="range-meta">Fixed-rate purchase estimate. Default property assumption: primary residence, one-unit home. Loan limits and lender eligibility are not inferred from your household budget.</p>
+  <div class="form-grid">
+<div class="input-group"><label class="row-label" for="appraisalValue">Appraised Value (optional)</label><input class="field-input" id="appraisalValue" type="number" min="0.01" max="100000000" step="0.01" placeholder="Blank assumes purchase price"/></div>
+<div class="input-group"><label class="row-label" for="countyLoanLimit">County / Program Loan Limit (optional)</label><input class="field-input" id="countyLoanLimit" type="number" min="1" max="100000000" step="0.01" placeholder="Enter verified limit for this program"/></div>
+<div class="input-group"><label class="row-label" for="closingCosts">Other Closing Costs (optional)</label><input class="field-input" id="closingCosts" type="number" min="0" max="100000000" step="0.01" placeholder="Exclude down payment, loan fee and prepaids"/></div>
+<div class="input-group"><label class="row-label" for="prepaidsEscrow">Prepaids & Escrow Deposits (optional)</label><input class="field-input" id="prepaidsEscrow" type="number" min="0" max="100000000" step="0.01" placeholder="Enter 0 only if none apply"/></div>
+<div class="input-group"><label class="row-label" for="incomeAmiPercent">Qualifying Income as % of AMI (optional)</label><input class="field-input" id="incomeAmiPercent" type="number" min="0" max="100000000" step="0.01" placeholder="For conventional first-time-buyer waiver"/></div>
+<div class="input-group"><label class="row-label" for="occupancy">Occupancy</label><div class="select-wrap"><select id="occupancy"><option value="primary">Primary residence</option><option value="secondHome">Second home</option><option value="investment">Investment property</option></select></div></div>
+<div class="input-group"><label class="row-label" for="propertyType">Property Type</label><div class="select-wrap"><select id="propertyType"><option value="singleFamily">One-unit single-family home</option><option value="condo">Condo</option><option value="manufactured">Manufactured home</option><option value="twoToFourUnits">Two- to four-unit property</option></select></div></div>
+<div class="input-group"><label class="row-label" for="conventionalProgram">Conventional Program</label><div class="select-wrap"><select id="conventionalProgram"><option value="standard">Standard</option><option value="homeReady">HomeReady — eligibility to be verified</option></select></div></div>
+<div class="input-group"><label class="row-label" for="firstTimeBuyer">Qualifying First-Time Buyer</label><div class="select-wrap"><select id="firstTimeBuyer"><option value="unknown">Not confirmed</option><option value="yes">Yes — confirm program definition</option></select></div></div>
+<div class="input-group"><label class="row-label" for="highCostArea">Qualifying High-Cost Area</label><div class="select-wrap"><select id="highCostArea"><option value="unknown">Not confirmed</option><option value="yes">Yes — confirm area eligibility</option></select></div></div>
+<div class="input-group"><label class="row-label" for="ownershipYears">Expected Years Keeping This Loan</label><div class="select-wrap"><select id="ownershipYears"><option value="5">5 years</option><option value="3">3 years</option><option value="7">7 years</option><option value="10">10 years</option><option value="15">15 years</option><option value="20">20 years</option><option value="30">30 years</option></select></div></div>
+</div></details>
+            <button id="btn-calc" class="primary-btn wide-action" type="button">
               Calculate Mortgage
             </button>
 
@@ -344,6 +365,12 @@
             </div>
           </section>
 
+          <section class="panel glass" id="loanComparison" hidden aria-labelledby="comparisonTitle">
+            <h2 class="panel-title" id="comparisonTitle">Compare Loan Costs</h2>
+            <p class="range-meta" id="comparisonNote"></p>
+            <div id="comparisonCards" class="comparison-grid"></div>
+            <p class="range-meta" id="comparisonCostDefinition"></p>
+          </section>
           <section class="split-grid">
 
             <section class="panel glass">
@@ -354,7 +381,7 @@
               <div class="calc-card">
                 <div class="calc-left">
                   <div class="calc-title">All-In Payment / Month</div>
-                  <div class="calc-sub">P&I + tax + insurance + HOA + PMI; excludes repairs and utilities</div>
+                  <div class="calc-sub">P&I + tax + insurance + HOA + mortgage insurance; excludes repairs and utilities</div>
                 </div>
 
                 <div class="calc-right">
@@ -385,7 +412,7 @@
                 </div>
 
                 <div class="kv-row">
-                  <div class="kv-key">PMI</div>
+                  <div class="kv-key" id="miLabel">Mortgage Insurance</div>
                   <div class="kv-val" id="pmiOut">$—</div>
                 </div>
               </div>
@@ -415,7 +442,8 @@
                 </div>
               </div>
 
-<details class="cost-details"><summary>View term totals and known upfront cash</summary><div class="kv-table"><div class="kv-row"><div class="kv-key">VA Fee Paid at Closing</div><div class="kv-val" id="fundingFeeUpfrontOut">—</div></div><div class="kv-row"><div class="kv-key">Known Upfront Cash (down payment + upfront VA fee)</div><div class="kv-val" id="upfrontKnownOut">—</div></div><div class="kv-row"><div class="kv-key">Interest Over the Loan Term</div><div class="kv-val" id="totalInterestOut">—</div></div><div class="kv-row"><div class="kv-key">Scheduled Housing Payments Over the Term</div><div class="kv-val" id="scheduledPaymentsOut">—</div></div><div class="kv-row"><div class="kv-key">PMI Duration (planning assumption)</div><div class="kv-val" id="pmiDurationOut">—</div></div></div><p class="range-meta">Term totals assume unchanged taxes, insurance and HOA. Scheduled payments exclude upfront cash, closing costs, maintenance and utilities. Conventional PMI projection assumes payments remain current and original value equals the purchase price; confirm timing with your lender.</p></details><p id="mortgageWarnings" class="range-meta"></p>              <div class="range-meta" id="mortgageSource">
+<details class="cost-details"><summary>View term totals and known upfront cash</summary><div class="kv-table"><div class="kv-row"><div class="kv-key">Loan Fee Paid at Closing</div><div class="kv-val" id="fundingFeeUpfrontOut">—</div></div><div class="kv-row"><div class="kv-key">Known Upfront Cash (down payment + cash loan fee)</div><div class="kv-val" id="upfrontKnownOut">—</div></div><div class="kv-row"><div class="kv-key">Cash to Close (all entered costs)</div><div class="kv-val" id="cashToCloseOut">—</div></div><div class="kv-row"><div class="kv-key">FHA Upfront MIP</div><div class="kv-val" id="upfrontMipOut">—</div></div><div class="kv-row"><div class="kv-key">Interest Over the Loan Term</div><div class="kv-val" id="totalInterestOut">—</div></div><div class="kv-row"><div class="kv-key">Scheduled Housing Payments Over the Term</div><div class="kv-val" id="scheduledPaymentsOut">—</div></div><div class="kv-row"><div class="kv-key">Mortgage Insurance Duration</div><div class="kv-val" id="pmiDurationOut">—</div></div></div><p class="range-meta">Term totals assume unchanged taxes, insurance and HOA. Scheduled payments exclude upfront cash, closing costs, maintenance and utilities. Conventional PMI projection assumes payments remain current and original value equals the lower of the purchase price and entered appraisal; confirm timing with your lender.</p></details><div id="pricingDetails" class="note-box" aria-live="polite"></div>
+<p id="mortgageWarnings" class="range-meta"></p>              <div class="range-meta" id="mortgageSource">
                 TheWing.ai calculates the payment; unavailable results are marked clearly.
               </div>
             </section>
@@ -484,7 +512,7 @@
 <h2 class="panel-title">Mortgage & Budget Questions</h2><div class="panel-rule"></div>
 <h3>What is included in the monthly payment?</h3><p>Principal and interest, property taxes, homeowners insurance, HOA and applicable mortgage insurance. Maintenance, utilities and closing costs are separate.</p>
 <h3>Is the monthly remainder a financial-health score?</h3><p>No. It is your entered take-home income minus the proposed housing payment and your other entered expenses. It does not assess all your assets, liabilities or emergency reserves.</p>
-<h3>Are the interest rate and PMI lender quotes?</h3><p>No. Enter a quoted interest rate and PMI amount when available. Blank rate or PMI fields use labeled planning assumptions from TheWing. FHA estimates are not supported in this release.</p>
+<h3>Are the interest rate and PMI lender quotes?</h3><p>No. Enter a quoted interest rate and PMI amount when available. Blank conventional rate or PMI fields use labeled planning assumptions from TheWing. Undated rates are not current market quotes. FHA estimates include upfront and annual MIP. Conventional, FHA and VA use separate planning assumptions.</p>
 <h3>Does this replace lender approval?</h3><p>No. Confirm loan terms, VA fee exemption and eligibility with your lender. Your budget inputs are optional and remain in memory on this page.</p>
 </section>
 <div class="footer-note">
