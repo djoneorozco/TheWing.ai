@@ -125,8 +125,11 @@
     $('fi-interest-rate').disabled = data.rateMode === 'planning';
     $('fi-interest-rate').placeholder = data.rateMode === 'planning' ? 'Calculated from credit and LTV' : 'Enter lender note rate';
     $('fi-rate-label').textContent = rate === null ? data.rateMode === 'planning' ? 'Estimating rate…' : 'Enter rate in Summary' : `${data.rateMode === 'planning' ? 'Estimated' : 'Lender'} rate: ${rate.toFixed(4).replace(/0{1,2}$/, '')}%`;
-    creditHint.textContent = data.creditScore >= 780 && data.creditScore <= 850
-      ? '780–850 is the top pricing tier. A higher score within this tier does not reduce the modeled rate or PMI.'
+    creditHint.textContent = data.creditScore === null ? 'Enter your credit score to estimate pricing. No credit score is assumed.'
+      : data.creditScore >= 780 && data.creditScore <= 850
+      ? `780–850 is the top pricing tier. A higher score within this tier does not reduce the modeled ${data.loanType === 'CONVENTIONAL' ? 'rate or PMI' : 'rate'}.`
+      : data.loanType === 'VA' ? 'Credit affects the VA planning rate. VA stays selected and has no monthly mortgage insurance. An entered lender rate stays fixed.'
+      : data.loanType === 'FHA' ? 'Credit affects the FHA planning rate. FHA mortgage insurance follows loan amount, down payment and term rules. Lender approval is separate.'
       : data.creditScore < 620 ? 'Below 620, automatic pricing offers FHA. Conventional estimates need lender rate and PMI quotes; lender approval is separate.'
       : 'Credit tiers and down payment affect the estimated rate and PMI. A lender rate entered in Summary stays fixed.';
     fhaButton.hidden = fhaSummaryButton.hidden = !(data.loanType === 'CONVENTIONAL' && data.creditScore < 680);
