@@ -32,7 +32,7 @@ Financial amounts are held in page memory only and POSTed to TheWing for calcula
 Install `Webflow/financial-guidance-budget.html` in the Section 03 Finance-UX embed.
 Its `housing=projected` URL opts this page into the mortgage workflow; other consumers retain the original categories.
 The host reads `PCSU_FINANCIAL_INCOME.getSnapshot()` and subscribes to `pcsu:financial-income-change`.
-Gross, net, monthly savings and income sources transfer as numbers over the existing version-1 context protocol. Capital reserves are not monthly income and are not imported as an after-closing emergency fund.
+Gross, net, monthly savings and income sources transfer as numbers over the existing version-1 context protocol. Capital reserves are not monthly income. The optional `Webflow/financial-reserves-bridge.js` connection imports them separately as the budget’s current Emergency Fund balance, labeled before purchase and moving costs. It also feeds the mortgage purchase budget, where the backend calculates remaining reserves. Linked balances are edited in Financial Utility; unknown and zero remain distinct. Old hosts retain manual Emergency Fund entry.
 
 `Military-Mortgage/budget-bridge.js` sends the current calculator snapshot to the allowlisted parent on change and on a `pcsu:mortgage-budget-request` handshake.
 The host accepts only the actual mortgage iframe, the TheWing origin, a nonstale revision, and a ready `military-mortgage-v1` result.
