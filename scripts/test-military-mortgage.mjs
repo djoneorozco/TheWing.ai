@@ -140,3 +140,53 @@ test('purchase cash distinguishes unknown, explicit zero, negative reserves and 
  const deficit=calc(fixture({closingCosts:5000,prepaidsEscrow:2000,cashAvailable:6000,moveInCosts:1000}));assert.equal(deficit.upfront.reservesAfterPurchase,-2000);
  for(const key of ['closingCosts','prepaidsEscrow','cashAvailable','moveInCosts'])for(const value of [-1,'100',1.001,Infinity,10000001])assert.throws(()=>calc(fixture({[key]:value})));
 });
+
+test('automatic rates reach PCSU payments while lender quotes remain fixed',()=>{
+  const plan=changes=>calc(fixture({loanType:'CONVENTIONAL',homePrice:325000,downPayment:19175,rateMode:'planning',interestRate:null,...changes}));
+  const low=plan({creditScore:700}),high=plan({creditScore:759});
+  assert.ok(low.inputs.interestRate>high.inputs.interestRate);
+  assert.ok(low.monthly.principalInterest>high.monthly.principalInterest);
+  assert.ok(low.monthly.mortgageInsurance>high.monthly.mortgageInsurance);
+  assert.equal(low.pricing.rateSource,'creditLtvPlanning');assert.equal(low.pricing.stale,true);
+  const top=plan({creditScore:780});
+  for(const creditScore of [790,800,850]) assert.deepEqual(plan({creditScore}).monthly,top.monthly);
+  assert.throws(()=>plan({creditScore:860}),{code:'INVALID_INPUT',field:'creditScore'});
+  for(const creditScore of [620,700,850]) {
+    const quote=plan({creditScore,rateMode:'quote',interestRate:5.875,pmiMonthly:35});
+    assert.equal(quote.inputs.interestRate,5.875);assert.equal(quote.monthly.mortgageInsurance,35);
+    assert.equal(quote.monthly.principalInterest,expectedPI(305825,5.875,30));
+  }
+});
+test('below 620 routes only conventional automatic estimates to labeled FHA',()=>{
+  for(const creditScore of [580,600,619]) {
+    const r=calc(fixture({loanType:'CONVENTIONAL',homePrice:325000,downPayment:19175,creditScore,rateMode:'planning',interestRate:null}));
+    assert.equal(r.inputs.loanType,'FHA');assert.equal(r.routing.from,'CONVENTIONAL');
+    assert.equal(r.inputs.pmiMonthly,null);assert.equal(r.loan.fee,5351.94);
+    assert.ok(r.monthly.totalHousing>0);assert.equal(r.pricing.rateSource,'creditLtvPlanning');
+    assert.match(r.notes.join(' '),/not an eligibility decision/);
+    const va=calc(fixture({creditScore,rateMode:'planning',interestRate:null}));
+    assert.equal(va.inputs.loanType,'VA');assert.equal(va.routing,null);assert.equal(va.monthly.mortgageInsurance,0);
+  }
+  const boundary=calc(fixture({loanType:'CONVENTIONAL',downPayment:12500,creditScore:620,rateMode:'planning',interestRate:null}));
+  assert.equal(boundary.inputs.loanType,'CONVENTIONAL');assert.equal(boundary.routing,null);
+});
+test('low-score quoted conventional scenarios need PMI quotes, not generic failures',async()=>{
+  const input=fixture({loanType:'CONVENTIONAL',creditScore:619,downPayment:12500});
+  const reply=await handler({httpMethod:'POST',body:JSON.stringify(input)});
+  assert.equal(reply.statusCode,400);assert.equal(JSON.parse(reply.body).field,'pmiMonthly');
+  assert.match(JSON.parse(reply.body).error,/not a loan denial/);
+  for(const pmiMonthly of [0,100]) {
+    const r=calc({...input,pmiMonthly});assert.equal(r.inputs.loanType,'CONVENTIONAL');assert.equal(r.inputs.interestRate,6.25);
+  }
+  assert.equal(calc({...input,downPayment:50000}).monthly.mortgageInsurance,0);
+});
+test('FHA low-score and minimum-down boundaries give specific guidance',()=>{
+  for(const creditScore of [500,579]) {
+    assert.throws(()=>calc(fixture({loanType:'FHA',creditScore,downPayment:24999.99})),{code:'INVALID_INPUT',field:'downPayment'});
+    assert.ok(calc(fixture({loanType:'FHA',creditScore,downPayment:25000})).monthly.totalHousing>0);
+  }
+  assert.ok(calc(fixture({loanType:'FHA',creditScore:580,downPayment:8750})).monthly.totalHousing>0);
+  assert.throws(()=>calc(fixture({loanType:'CONVENTIONAL',creditScore:619,downPayment:0,rateMode:'planning',interestRate:null})),{code:'INVALID_INPUT',field:'downPayment'});
+  assert.throws(()=>calc(fixture({creditScore:499})),{code:'INVALID_INPUT',field:'creditScore'});
+  for(const termYears of [10,15,20,25,30]) assert.ok(calc(fixture({termYears,rateMode:'planning',interestRate:null})).monthly.totalHousing>0);
+});

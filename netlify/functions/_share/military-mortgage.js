@@ -3,6 +3,7 @@
 // Rates are percentage points (6.25 means 6.25%); money is USD.
 import { calculateMortgageScenario } from './mortgage-scenario.js';
 import { monthlyPrincipalInterest, monthlyPmiEstimate, amortizationTotals, round2 } from './mortgage-engine.js';
+import { pricingDetails } from './mortgage-pricing.js';
 
 export const MILITARY_MORTGAGE_CONTRACT = 'military-mortgage-v1';
 // Verified against HUD Handbook 4000.1, revised 2026-08-12, printed page 1749.
@@ -32,14 +33,16 @@ function choice(body, key, values) {
 
 export function calculateMilitaryMortgage(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) invalid('request', 'Enter a mortgage scenario.');
-  const loanType = choice(body, 'loanType', ['VA', 'CONVENTIONAL', 'FHA']);
+  let loanType = choice(body, 'loanType', ['VA', 'CONVENTIONAL', 'FHA']);
+  // Existing API clients keep their explicit-rate contract. New UI opts in.
+  const rateMode = body.rateMode === undefined ? 'quote' : choice(body, 'rateMode', ['planning', 'quote']);
   const homePrice = number(body, 'homePrice', 1, 10000000);
   const downPayment = number(body, 'downPayment', 0, homePrice);
-  const interestRate = number(body, 'interestRate', 0, 30);
+  let interestRate = number(body, 'interestRate', 0, 30, rateMode === 'planning');
   // Four decimal places covers mortgage quotes and avoids numerical noise near zero.
   if (interestRate > 0 && interestRate < 0.0001) invalid('interestRate', 'Use 0% or an interest rate of at least 0.0001%.');
   const termYears = number(body, 'termYears', 1, 30);
-  const creditScore = number(body, 'creditScore', 580, 850);
+  const creditScore = number(body, 'creditScore', 500, 850);
   if (!Number.isInteger(termYears)) invalid('termYears', 'Loan term must be a whole number of years.');
   if (!Number.isInteger(creditScore)) invalid('creditScore', 'Credit score must be a whole number.');
   const propertyTaxAnnual = number(body, 'propertyTaxAnnual', 0, 1000000);
@@ -47,15 +50,36 @@ export function calculateMilitaryMortgage(body) {
   const hoaMonthly = number(body, 'hoaMonthly', 0, 100000);
   const otherOwnershipMonthly = number(body, 'otherOwnershipMonthly', 0, 100000);
   const pmiMonthly = number(body, 'pmiMonthly', 0, 100000, true);
+  let routing = null;
+  if (loanType === 'CONVENTIONAL' && creditScore < 620 && rateMode === 'planning') {
+    loanType = 'FHA';
+    routing = { from: 'CONVENTIONAL', to: 'FHA', reason: 'Showing an FHA planning estimate because conventional pricing below 620 needs lender quotes. This is not an eligibility decision or a claim that FHA is cheaper.' };
+  }
+  if (loanType === 'CONVENTIONAL' && creditScore < 620 && downPayment / homePrice < .2 && pmiMonthly === null) {
+    invalid('pmiMonthly', 'Conventional PMI below 620 needs a lender quote. Enter monthly PMI in Summary or estimate FHA instead. This is not a loan denial.');
+  }
+  let pricing;
+  try {
+    pricing = pricingDetails({ loanType: loanType.toLowerCase(), creditScore, termYears,
+      ltvPercent: (homePrice - downPayment) / homePrice * 100,
+      aprOverride: rateMode === 'quote' ? interestRate : null,
+      occupancy: 'primary', propertyType: 'singleFamily' });
+  } catch (error) {
+    if (error.statusCode === 400) invalid('interestRate', error.message);
+    throw error;
+  }
+  interestRate = pricing.noteRate;
   const baseLoan = round2(homePrice - downPayment);
   let fee = 0, financedFee = 0, loanAmount = baseLoan, principalInterest, mortgageInsurance;
   let feeLabel = 'Upfront loan fee', insuranceNote = '', feeRate = 0;
-  const notes = [];
+  const notes = [...pricing.warnings];
+  if (routing) notes.unshift(routing.reason);
   let vaFeeStatus = null, feePayment = null;
   let mipDurationYears = null, annualMipRate = null;
 
   if (loanType === 'FHA') {
-    if (downPayment / homePrice < 0.035 - 1e-12) invalid('downPayment', 'FHA: enter at least 3.5% down for this purchase estimate.');
+    const minimumDown = creditScore < 580 ? .10 : .035;
+    if (downPayment / homePrice < minimumDown - 1e-12) invalid('downPayment', `FHA planning${routing ? ' below 620' : ''}: this score needs at least ${Number((minimumDown * 100).toFixed(1))}% down (${(homePrice * minimumDown).toFixed(2)} dollars). Increase the down payment or enter conventional lender rate and PMI quotes. No loan approval is assumed.`);
     feePayment = choice(body, 'feePayment', ['finance', 'cash']);
     feeRate = baseLoan > 0 ? FHA_UPFRONT_RATE : 0;
     fee = round2(baseLoan * feeRate);
@@ -111,9 +135,9 @@ export function calculateMilitaryMortgage(body) {
   const totalCashNeeded = purchaseCash !== null && moveInCosts !== null ? round2(purchaseCash + moveInCosts) : null;
   const reservesAfterPurchase = totalCashNeeded !== null && cashAvailable !== null ? round2(cashAvailable-totalCashNeeded) : null;
   return {
-    ok: true, contract: MILITARY_MORTGAGE_CONTRACT, version: '1.1.0',
-    inputs: { loanType, homePrice, downPayment, interestRate, termYears, creditScore, propertyTaxAnnual, insuranceAnnual,
-      hoaMonthly, otherOwnershipMonthly, pmiMonthly, vaFeeStatus, feePayment, ...cashInputs },
+    ok: true, contract: MILITARY_MORTGAGE_CONTRACT, version: '1.2.0', pricing, routing,
+    inputs: { loanType, rateMode, homePrice, downPayment, interestRate, termYears, creditScore, propertyTaxAnnual, insuranceAnnual,
+      hoaMonthly, otherOwnershipMonthly, pmiMonthly: loanType === 'CONVENTIONAL' ? pmiMonthly : null, vaFeeStatus, feePayment, ...cashInputs },
     monthly, loan: { baseLoan, financedFee, loanAmount, fee, feeRate, feeLabel, feePaidAtClosing },
     // Reuse the canonical schedule after financed fees establish final principal.
     // These totals cover P&I only; do not extrapolate taxes or insurance premiums.
