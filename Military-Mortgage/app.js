@@ -131,6 +131,7 @@
     $('fi-interest-rate').placeholder = data.rateMode === 'planning' ? 'Calculated from credit and LTV' : 'Enter lender note rate';
     $('fi-rate-label').textContent = rate === null ? data.rateMode === 'planning' ? 'Estimating rate…' : 'Enter rate in Summary' : `${data.rateMode === 'planning' ? 'Estimated' : 'Lender'} rate: ${rate.toFixed(4).replace(/0{1,2}$/, '')}%`;
     creditHint.textContent = data.creditScore === null ? 'Enter your credit score to estimate pricing. No credit score is assumed.'
+      : data.loanType === 'VA' && result?.loan.loanAmount === 0 ? 'No mortgage balance is financed. Credit does not change the remaining taxes, insurance or other ownership costs.'
       : data.loanType === 'VA' && data.rateMode === 'quote' ? 'VA uses your entered lender rate. Changing credit scores does not replace that quote. VA has no monthly mortgage insurance.'
       : data.loanType === 'VA' ? result?.pricing?.activeCreditTier
         ? `VA modeled tier: ${result.pricing.creditTier}. Scores in this band share the same estimated rate. This table is illustrative, not calibrated lender pricing. VA has no monthly mortgage insurance.`

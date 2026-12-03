@@ -62,7 +62,7 @@ export function calculateMilitaryMortgage(body) {
   try {
     pricing = pricingDetails({ loanType: loanType.toLowerCase(), creditScore, termYears,
       ltvPercent: (homePrice - downPayment) / homePrice * 100,
-      aprOverride: rateMode === 'quote' ? interestRate : null,
+      aprOverride: rateMode === 'quote' ? interestRate : loanType === 'VA' && downPayment === homePrice ? 0 : null,
       occupancy: 'primary', propertyType: 'singleFamily' });
   } catch (error) {
     if (error.action === 'enterLenderRate') throw error;
