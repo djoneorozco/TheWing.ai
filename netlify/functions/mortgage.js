@@ -116,7 +116,8 @@ export async function handler(event) {
       app: APP_NAME,
       engineVersion: ENGINE_VERSION,
       error: err.code === "INVALID_INPUT" || err.statusCode === 400 ? err.message : "Mortgage calculation unavailable. Please try again.",
-      field: err.code === "INVALID_INPUT" ? err.field : undefined
+      field: err.code === "INVALID_INPUT" ? err.field : undefined,
+      action: err.action === 'enterLenderRate' ? err.action : undefined
     });
   }
 }

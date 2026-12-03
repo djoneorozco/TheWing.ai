@@ -1,6 +1,7 @@
 // Percentages here are percentage points: 6.125 = 6.125%, .55 = .55% annually.
 // Agency price fees, modeled note-rate spreads and insurer premiums are separate.
-export const PRICING_VERSION = 'mortgage-pricing-2026-12-03';
+import { VA_RATE_CONFIG, vaCreditTier, vaQuoteRequired } from './va-mortgage-pricing.js';
+export const PRICING_VERSION = 'mortgage-pricing-2026-12-03-v2';
 export const SOURCES = {
   llpa: 'https://singlefamily.fanniemae.com/media/9391/display',
   fha: 'https://www.hud.gov/sites/dfiles/OCHCO/documents/2023-05hsgml.pdf',
@@ -16,7 +17,7 @@ export const RATE_CONFIG = {
   baseRates: {
     conventional: {10:6.10,15:6.10,20:6.10,25:6.10,30:6.10},
     fha: {10:6.10,15:6.10,20:6.10,25:6.10,30:6.10},
-    va: {10:6.10,15:6.10,20:6.10,25:6.10,30:6.10}
+    va: VA_RATE_CONFIG.baseRates
   }
 };
 export const CREDIT_MINIMUMS = [780,760,740,720,700,680,660,640,620];
@@ -48,11 +49,8 @@ export const CONVENTIONAL_SPREAD_PCT = [
   [0,0,.875,1.125,1.375,1.375,1.250,1.250,1.250],
   [0,.125,1.125,1.375,1.500,1.625,1.500,1.500,1.500]
 ];
-// Separate illustrative government-loan curves; conventional LLPAs never apply.
-const GOVERNMENT_SPREAD_PCT = {
-  va: [0,0,.125,.250,.375,.500,.625,.750,.875],
-  fha:[0,0,.125,.125,.250,.375,.500,.625,.750]
-};
+// FHA illustrative curve; VA has its own bounded table and source metadata.
+const FHA_SPREAD_PCT = [0,0,.125,.125,.250,.375,.500,.625,.750];
 // Borrower-paid monthly PMI: annual percentage, by score and <=85/90/95/97 LTV.
 // User-proposed estimates, with illustrative 780+ and 97% extensions. Not an
 // insurer rate card; reduced-coverage programs require an actual MI quote.
@@ -79,6 +77,8 @@ export function ltvIndex(ltv) {
 export function pricingDetails(input, now = new Date()) {
   const {creditScore:score, loanType:program, termYears:years, ltvPercent:ltv} = input;
   const row = creditIndex(score), col = ltvIndex(ltv);
+  const vaTier = program === 'va' ? vaCreditTier(score) : null;
+  const config = program === 'va' ? VA_RATE_CONFIG : RATE_CONFIG;
   const warnings = [];
   const waiver = input.occupancy === 'primary' && (input.conventionalProgram === 'homeReady' || (input.firstTimeBuyer === true &&
     input.incomeAmiPercent !== null && input.incomeAmiPercent <= (input.highCostArea === true ? 120 : 100)));
@@ -92,13 +92,14 @@ export function pricingDetails(input, now = new Date()) {
   }
   const rate = input.aprOverride ?? null;
   const baseRate = RATE_CONFIG.baseRates[program]?.[years] ?? null;
-  const rateAsOf = RATE_CONFIG.asOf;
+  const rateAsOf = config.asOf;
   const stale = !rateAsOf || !Number.isFinite(Date.parse(rateAsOf)) ||
-    (now - new Date(rateAsOf)) / 86400000 > RATE_CONFIG.staleAfterDays || new Date(rateAsOf) > now;
+    (now - new Date(rateAsOf)) / 86400000 > config.staleAfterDays || new Date(rateAsOf) > now;
   let spread = null;
   if (row !== null) {
-    spread = program === 'conventional' ? CONVENTIONAL_SPREAD_PCT[row][col] : GOVERNMENT_SPREAD_PCT[program]?.[row];
+    spread = program === 'va' ? vaTier?.spreadPct ?? null : program === 'conventional' ? CONVENTIONAL_SPREAD_PCT[row][col] : FHA_SPREAD_PCT[row];
   }
+  if (rate === null && program === 'va' && score !== null && !vaTier) throw vaQuoteRequired();
   if (rate === null && program === 'conventional' && score !== null && score < 620) {
     throw Object.assign(new Error('Enter a lender interest-rate quote. Conventional scores below 620 require lender review, not an automatic denial. You can also select FHA to compare its modeled payment.'), {statusCode:400});
   }
@@ -113,12 +114,17 @@ export function pricingDetails(input, now = new Date()) {
   if (waiver && program === 'conventional') warnings.push('LLPA waiver assumes the selected program or first-time-buyer income criteria are verified. Modeled rates and standard-coverage PMI do not price this benefit; enter program-specific quotes.');
   if (!referenceScope) warnings.push('The base LLPA grid omits additional property/occupancy fees. Use lender and insurer quotes.');
   warnings.push('County loan limits, appraisal and underwriting eligibility require lender verification.');
-  return {version:PRICING_VERSION, creditTier:creditLabel(score), ltvPercent:ltv,
+  return {version:PRICING_VERSION,
+    creditTier:program === 'va' ? vaTier ? `${vaTier.min}–${vaTier.max}` : 'Lender-specific pricing required' : creditLabel(score),
+    activeCreditTier:program === 'va' && rate === null ? {min:vaTier.min,max:vaTier.max} : null,
+    calibration:program === 'va' ? rate === null ? config.calibration : 'userQuote' : null,
+    sourceUrl:program === 'va' && rate === null ? config.sourceUrl : null,
+    ltvPercent:ltv,
     ltvBucket:ltv > 97 ? '>97% — outside conventional model' : `${col ? LTV_MAXIMUMS[col-1] : 0}–${LTV_MAXIMUMS[col]}%`,
     rateSource:rate !== null ? 'override' : 'creditLtvPlanning',
     noteRate:rate !== null ? Number(rate.toFixed(4)) : Number((baseRate + spread).toFixed(4)),
     baseRate:rate !== null ? null : baseRate, spreadPct:rate !== null ? null : spread,
-    asOf:rate === null ? rateAsOf : null, source:rate === null ? RATE_CONFIG.source : 'User-entered note-rate quote', stale:rate === null && stale,
-    pointsAssumed:RATE_CONFIG.points, lockDays:RATE_CONFIG.lockDays, reference:RATE_CONFIG.reference,
+    asOf:rate === null ? rateAsOf : null, source:rate === null ? config.source : 'User-entered note-rate quote', stale:rate === null && stale,
+    pointsAssumed:config.points, lockDays:config.lockDays, reference:config.reference,
     llpa:program === 'conventional' ? llpa : null, warnings};
 }

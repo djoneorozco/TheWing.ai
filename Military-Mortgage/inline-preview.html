@@ -781,7 +781,8 @@
 #pcsu-financial-input-panel [aria-invalid="true"] { border-color: var(--danger); }
 #pcsu-financial-input-panel[data-state="error"] .fi-total-cost-dot,
 #pcsu-financial-input-panel[data-state="invalid"] .fi-total-cost-dot { background: var(--danger); }
-#pcsu-financial-input-panel[data-state="pending"] .fi-total-cost-dot { background: var(--gold); }
+#pcsu-financial-input-panel[data-state="pending"] .fi-total-cost-dot,
+#pcsu-financial-input-panel[data-state="quote-required"] .fi-total-cost-dot { background: var(--gold); }
 #pcsu-financial-input-panel .fi-total-cost-value { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 #pcsu-financial-input-panel .fi-footer-note { color: var(--muted); font-size: 14px; line-height: 1.5; padding: 18px 0 0; margin: 0; }
 @media (max-width: 760px) {
@@ -1100,7 +1101,7 @@
               </div>
             </div>
             <div class="fi-hint">
-              Credit tiers and down payment affect the estimated rate and PMI. Scores 780–850 share the top tier.
+              Credit and loan type affect planning rates. Your active pricing tier appears with the estimate.
             </div>
           </div>
           <div

@@ -1,4 +1,4 @@
-/* PCSUnited Military Mortgage v1.2.0 — thin client; TheWing backend calculates. */
+/* PCSUnited Military Mortgage v1.3.0 — thin client; TheWing backend calculates. */
 (() => {
   'use strict';
   const root = document.getElementById('pcsu-financial-input-panel');
@@ -27,6 +27,9 @@
   $('fi-retry').after(fhaButton);
   const fhaSummaryButton = fhaButton.cloneNode(true);
   fhaSummaryButton.id = 'fi-estimate-fha-summary'; $('fi-pmi-options').append(fhaSummaryButton);
+  const quoteButton = document.createElement('button');
+  quoteButton.type = 'button'; quoteButton.id = 'fi-enter-lender-rate'; quoteButton.textContent = 'Enter lender rate'; quoteButton.hidden = true;
+  $('fi-retry').after(quoteButton);
   const money = value => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
   const headlineMoney = value => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value);
   const clone = value => JSON.parse(JSON.stringify(value));
@@ -62,6 +65,8 @@
     $('fi-breakdown-status').hidden = state === 'ready';
     $('fi-breakdown-status').textContent = message;
     $('fi-retry').hidden = state !== 'error';
+    quoteButton.hidden = state !== 'quote-required';
+    if (state === 'quote-required') $('fi-rate-label').textContent = 'Lender quote needed';
   }
   function markInvalid(element, message) {
     element.setAttribute('aria-invalid', 'true');
@@ -126,9 +131,13 @@
     $('fi-interest-rate').placeholder = data.rateMode === 'planning' ? 'Calculated from credit and LTV' : 'Enter lender note rate';
     $('fi-rate-label').textContent = rate === null ? data.rateMode === 'planning' ? 'Estimating rate…' : 'Enter rate in Summary' : `${data.rateMode === 'planning' ? 'Estimated' : 'Lender'} rate: ${rate.toFixed(4).replace(/0{1,2}$/, '')}%`;
     creditHint.textContent = data.creditScore === null ? 'Enter your credit score to estimate pricing. No credit score is assumed.'
+      : data.loanType === 'VA' && result?.loan.loanAmount === 0 ? 'No mortgage balance is financed. Credit does not change the remaining taxes, insurance or other ownership costs.'
+      : data.loanType === 'VA' && data.rateMode === 'quote' ? 'VA uses your entered lender rate. Changing credit scores does not replace that quote. VA has no monthly mortgage insurance.'
+      : data.loanType === 'VA' ? result?.pricing?.activeCreditTier
+        ? `VA modeled tier: ${result.pricing.creditTier}. Scores in this band share the same estimated rate. This table is illustrative, not calibrated lender pricing. VA has no monthly mortgage insurance.`
+        : 'VA pricing is lender-specific. The active modeled tier appears with your estimate; scores outside the table need a lender rate. VA stays selected.'
       : data.creditScore >= 780 && data.creditScore <= 850
       ? `780–850 is the top pricing tier. A higher score within this tier does not reduce the modeled ${data.loanType === 'CONVENTIONAL' ? 'rate or PMI' : 'rate'}.`
-      : data.loanType === 'VA' ? 'Credit affects the VA planning rate. VA stays selected and has no monthly mortgage insurance. An entered lender rate stays fixed.'
       : data.loanType === 'FHA' ? 'Credit affects the FHA planning rate. FHA mortgage insurance follows loan amount, down payment and term rules. Lender approval is separate.'
       : data.creditScore < 620 ? 'Below 620, automatic pricing offers FHA. Conventional estimates need lender rate and PMI quotes; lender approval is separate.'
       : 'Credit tiers and down payment affect the estimated rate and PMI. A lender rate entered in Summary stays fixed.';
@@ -148,7 +157,7 @@
     const reserve = readNumber($('fi-emergency-fund'));
     const validReserve = reserveTouched && reserve !== null && $('fi-emergency-fund').checkValidity() ? reserve : null;
     return {
-      source: 'PCSUnited-Military-Mortgage', version: '1.2.0', status: root.dataset.state,
+      source: 'PCSUnited-Military-Mortgage', version: '1.3.0', status: root.dataset.state,
       ready: root.dataset.state === 'ready', revision, ...clone(currentInput || capture()),
       interestRate: result?.inputs.interestRate ?? currentInput?.interestRate ?? null,
       totalMonthlyHousingCost: result?.monthly.totalHousing ?? null,
@@ -243,7 +252,8 @@
       if (token !== revision) return;
       if (!response.ok) {
         if (response.status === 400) {
-          if (data.field && fields[data.field]) markInvalid($(fields[data.field]), data.error || 'Review your mortgage details.');
+          if (data.action === 'enterLenderRate') showState('quote-required', data.error);
+          else if (data.field && fields[data.field]) markInvalid($(fields[data.field]), data.error || 'Review your mortgage details.');
           else showState('invalid', data.error || 'Review your mortgage details.');
           emit(); return;
         }
@@ -308,6 +318,12 @@
     emit();
   });
   $('fi-retry').addEventListener('click', () => refresh(true));
+  quoteButton.addEventListener('click', () => {
+    setInputs({rateMode:'quote', interestRate:null});
+    $('fi-cost-details').open = true;
+    window.dispatchEvent(new CustomEvent('pcsunited:mortgage-view-request', {detail:{view:'summary',focus:false}}));
+    $('fi-interest-rate').focus();
+  });
   for (const button of [fhaButton, fhaSummaryButton]) button.addEventListener('click', () => {
     setInputs({loanType:'FHA', rateMode:'planning', interestRate:null, pmiMonthly:null});
     routeNote.textContent = 'Showing an FHA alternative with its own estimated rate and mortgage insurance. This is not a loan approval or a claim that FHA is cheaper.'; routeNote.hidden = false;
@@ -323,7 +339,7 @@
     touched = true; homeTouched = true; refresh(true);
   }
   // Existing hosts can consume events and this in-memory API. No financial data is persisted.
-  const api = Object.freeze({ version: '1.2.0', getInputs: handoff, setInputs,
+  const api = Object.freeze({ version: '1.3.0', getInputs: handoff, setInputs,
     refresh: () => refresh(true), refreshAndEmit: () => refresh(true), refreshMortgageEstimate: () => refresh(true),
     getBasicBrain: () => basicBrain ? clone(basicBrain) : null,
     getComp: () => comp ? clone(comp) : null, getMarketIntent: () => market ? clone(market) : null,

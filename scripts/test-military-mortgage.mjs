@@ -31,6 +31,8 @@ test('100% down keeps ongoing ownership costs for all three programs', () => {
     const r=calc(fixture({loanType,downPayment:250000,hoaMonthly:100,otherOwnershipMonthly:200}));
     assert.equal(r.monthly.totalHousing,654.17); assert.equal(r.loan.fee,0); assert.equal(r.monthly.principalInterest,0);
   }
+  const cash=calc(fixture({downPayment:250000,creditScore:500,rateMode:'planning',interestRate:null}));
+  assert.equal(cash.monthly.principalInterest,0);assert.equal(cash.monthly.totalHousing,354.17);
 });
 test('conventional PMI boundary does not round 19.999% up to 20%', () => {
   const almost=calc(fixture({loanType:'CONVENTIONAL',downPayment:49999.99}));
@@ -164,7 +166,8 @@ test('below 620 routes only conventional automatic estimates to labeled FHA',()=
     assert.equal(r.inputs.pmiMonthly,null);assert.equal(r.loan.fee,5351.94);
     assert.ok(r.monthly.totalHousing>0);assert.equal(r.pricing.rateSource,'creditLtvPlanning');
     assert.match(r.notes.join(' '),/not an eligibility decision/);
-    const va=calc(fixture({creditScore,rateMode:'planning',interestRate:null}));
+    assert.throws(()=>calc(fixture({creditScore,rateMode:'planning',interestRate:null})),{action:'enterLenderRate'});
+    const va=calc(fixture({creditScore,rateMode:'quote',interestRate:6.25}));
     assert.equal(va.inputs.loanType,'VA');assert.equal(va.routing,null);assert.equal(va.monthly.mortgageInsurance,0);
   }
   const boundary=calc(fixture({loanType:'CONVENTIONAL',downPayment:12500,creditScore:620,rateMode:'planning',interestRate:null}));

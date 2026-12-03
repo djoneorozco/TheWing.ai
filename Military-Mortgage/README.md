@@ -1,6 +1,6 @@
 # Military Mortgage: Calculator, Visualization and Summary
 
-Version 1.2.0 preserves the compact dark calculator in the supplied reference. The separate view controls replace the content in the same panel. Entries remain in memory when switching views. No chat service, account, or browser persistence is used.
+Version 1.3.0 preserves the compact dark calculator in the supplied reference. The separate view controls replace the content in the same panel. Entries remain in memory when switching views. No chat service, account, or browser persistence is used.
 
 ## Files
 
@@ -39,11 +39,17 @@ Optional iframe installation: use `embed/calculator.html` instead of the inline 
 
 ## Credit-score routing (2026-12-03)
 
-Scores 780–850 share the top modeled tier; no extra discounts are fabricated above 780. The supported score range is 500–850, with a specific validation message for 860. Conventional automatic pricing below 620 visibly switches the selector and all result/handoff fields to FHA and explains why. This is a pricing fallback, not an underwriting denial or a claim that FHA is cheaper. VA never switches to FHA.
+Conventional scores 780–850 share the top modeled tier. VA has an independent table: its current illustrative top band is 760–850, with 20-point bands from 620 through 759. The interface displays the exact active VA band returned by the backend. The supported score range is 500–850, with a specific validation message for 860. Conventional automatic pricing below 620 visibly switches the selector and all result/handoff fields to FHA and explains why. This is a pricing fallback, not an underwriting denial or a claim that FHA is cheaper. VA never switches to FHA. VA automatic pricing below 620 now returns an actionable `enterLenderRate` response instead of extrapolating the 620–639 tier. The client keeps all entries, clears stale payments and handoffs, and displays an Enter lender rate button. Entering a quote re-enables the VA calculation, including no monthly mortgage insurance and the selected funding fee treatment. This quote requirement is a model coverage boundary, not a VA eligibility threshold.
 
 FHA estimates enforce at least 3.5% down for scores 580+ and 10% for 500–579. Insufficient down payment gets actionable guidance, without changing the entered cash amount. Conventional quote mode below 620 requires a monthly PMI quote when below 20% down (explicit zero is supported); the interface also offers an FHA estimate button. FHA includes upfront MIP, its financing choice and the existing annual-premium/duration rules.
 
 Existing inline Webflow embeds are upgraded by the shared app script, including rate-mode controls and explanatory text. Rebuilt embeds and the generated Civilian-Mortgage page use the same source. No Webflow publication is needed for already-installed embeds that load the hosted app script; verify the actual host after deployment.
+
+## VA source and calibration
+
+`netlify/functions/_share/va-mortgage-pricing.js` owns the VA bands, base rates and source metadata independently of Fannie Mae LLPAs. The 620+ values remain the previous **illustrative** assumptions; they have not been calibrated to a lender sheet. Source URL, lender, as-of date, points and lock duration are unknown, not invented. The rate config returned to clients explicitly reports `calibration: "illustrative"` and `stale: true`. The 760–850 band is a property of this model, not a universal VA lender rule.
+
+To replace these assumptions with lender pricing, first obtain the chosen lender's dated VA **purchase** sheet. Verify the applicable term, loan amount, LTV, property/occupancy, lock period, points and lender/broker fees. Resolve price adjustments against the actual rate/price grid at a stated points target; **never add wholesale price points directly to the note rate**. Record supported scope and source metadata, update explicit score bounds, and test the derived quotes against the source sheet. Unsupported combinations must request a quote. An advertised best-case rate alone does not calibrate the credit tiers. No lender feed is installed by this release.
 
 ## Calculation and compatibility
 

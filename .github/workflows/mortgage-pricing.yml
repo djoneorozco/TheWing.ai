@@ -7,6 +7,7 @@ on:
       - 'netlify/functions/_share/mortgage-*.js'
       - 'netlify/functions/_share/fha-mortgage-insurance.js'
       - 'netlify/functions/_share/military-mortgage.js'
+      - 'netlify/functions/_share/va-mortgage-pricing.js'
       - 'scripts/test-mortgage-*.mjs'
       - 'scripts/test-mortgage-*.cjs'
       - '.github/workflows/mortgage-pricing.yml'
