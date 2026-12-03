@@ -122,7 +122,7 @@
     }
     const program = {VA:'VA',FHA:'FHA',CONVENTIONAL:'conventional'}[i.loanType];
     text('mm-summary-explanation', loan.loanAmount > 0
-      ? `For a ${money(i.homePrice)} home with ${money(i.downPayment)} down, this ${i.termYears}-year ${program} scenario uses ${i.interestRate}% fixed interest. Your monthly estimate combines the loan payment with the housing costs listed below.`
+      ? `For a ${money(i.homePrice)} home with ${money(i.downPayment)} down, this ${i.termYears}-year ${program} scenario uses ${i.interestRate}% ${i.rateMode === 'whatIf' ? 'assumed fixed interest (what-if, not a lender quote)' : 'fixed interest'}. Your monthly estimate combines the loan payment with the housing costs listed below.`
       : `Your down payment covers the home price. There is no loan payment; the monthly estimate shows the ongoing housing costs entered.`);
     text('mm-summary-fee', loan.fee > 0
       ? `${loan.feeLabel}: ${money(loan.fee)}. ${loan.financedFee > 0 ? `${money(loan.financedFee)} is included in the loan amount and monthly principal and interest.` : 'It is paid at closing and is not included in the financed loan.'}`

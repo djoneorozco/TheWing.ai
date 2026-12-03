@@ -83,3 +83,21 @@ test('TOR origin support does not allow lookalike or unrelated sites',async()=>{
     }
   }
 });
+
+
+test('what-if rate provenance survives context, recomputation and scenario edits',()=>{
+  const c=fixture();c.mortgage.rateMode='whatIf';c.mortgage.creditScore=599;
+  const r=request('Try a 7% rate',c),p=buildPacket(r.context);
+  assert.equal(r.context.mortgage.rateMode,'whatIf');
+  assert.equal(p.analysis.mortgage.inputs.rateMode,'whatIf');
+  assert.match(p.warnings.join(' '),/hypothetical what-if interest rate/);
+  assert.match(p.facts['mortgage.rate'].label,/what-if.*not a lender quote/);
+  const scenario=runScenario('calculate_mortgage',{changes:[{field:'interestRate',value:7,evidence:'7%'}]},r,p,1);
+  assert.equal(scenario.inputs.rateMode,'whatIf');
+  assert.match(scenario.facts.find(f=>f.id==='scenario1.rate').label,/what-if/);
+  assert.match(scenario.assumptions.join(' '),/not a lender quote/);
+  const auto=fixture();auto.mortgage.rateMode='planning';auto.mortgage.creditScore=720;
+  const requestAuto=request('Try a 7% rate',auto);
+  const changed=runScenario('calculate_mortgage',{changes:[{field:'interestRate',value:7,evidence:'7%'}]},requestAuto,{facts:{}},2);
+  assert.equal(changed.facts.find(f=>f.id==='scenario2.rate').value,7);
+});

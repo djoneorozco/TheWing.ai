@@ -1,4 +1,4 @@
-/* PCSUnited Military Mortgage v1.3.0 — thin client; TheWing backend calculates. */
+/* PCSUnited Military Mortgage v1.4.0 — thin client; TheWing backend calculates. */
 (() => {
   'use strict';
   const root = document.getElementById('pcsu-financial-input-panel');
@@ -13,6 +13,11 @@
     holder.innerHTML = '<label class="fi-label" for="fi-rate-mode">Interest rate source</label><select class="fi-control" id="fi-rate-mode"><option value="planning">Estimate from credit &amp; down payment</option><option value="quote">Use my lender rate</option></select>';
     $('fi-interest-rate').parentElement.before(holder);
     $('fi-interest-rate').value = '';
+  }
+  if (!$('fi-rate-mode').querySelector('[value="whatIf"]')) {
+    const option = document.createElement('option');
+    option.value = 'whatIf'; option.textContent = 'Use a what-if rate';
+    $('fi-rate-mode').append(option);
   }
   const creditHint = $('fi-credit-score').closest('.fi-field').querySelector('.fi-hint');
   creditHint.id = 'fi-credit-help';
@@ -30,6 +35,10 @@
   const quoteButton = document.createElement('button');
   quoteButton.type = 'button'; quoteButton.id = 'fi-enter-lender-rate'; quoteButton.textContent = 'Enter lender rate'; quoteButton.hidden = true;
   $('fi-retry').after(quoteButton);
+  const whatIfButton = document.createElement('button');
+  whatIfButton.type = 'button'; whatIfButton.id = 'fi-adjust-what-if';
+  whatIfButton.textContent = 'Adjust what-if rate'; whatIfButton.hidden = true;
+  $('fi-retry').after(whatIfButton);
   const money = value => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
   const headlineMoney = value => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value);
   const clone = value => JSON.parse(JSON.stringify(value));
@@ -66,6 +75,7 @@
     $('fi-breakdown-status').textContent = message;
     $('fi-retry').hidden = state !== 'error';
     quoteButton.hidden = state !== 'quote-required';
+    whatIfButton.hidden = state !== 'ready' || result?.inputs.rateMode !== 'whatIf';
     if (state === 'quote-required') $('fi-rate-label').textContent = 'Lender quote needed';
   }
   function markInvalid(element, message) {
@@ -127,15 +137,22 @@
     $('fi-fee-options').hidden = data.loanType === 'CONVENTIONAL' || (data.loanType === 'VA' && data.vaFeeStatus === 'exempt');
     $('fi-pmi-options').hidden = data.loanType !== 'CONVENTIONAL';
     const rate = result?.inputs.interestRate ?? data.interestRate;
+    const whatIf = result?.inputs.rateMode === 'whatIf' || data.rateMode === 'whatIf';
+    const defaultWhatIf = data.rateMode === 'planning' && data.loanType === 'VA' && data.creditScore !== null && data.creditScore < 620 && data.downPayment < data.homePrice;
+    $('fi-rate-mode').querySelector('[value="planning"]').textContent = defaultWhatIf ? 'Use default what-if rate' : 'Estimate from credit & down payment';
     $('fi-interest-rate').disabled = data.rateMode === 'planning';
-    $('fi-interest-rate').placeholder = data.rateMode === 'planning' ? 'Calculated from credit and LTV' : 'Enter lender note rate';
-    $('fi-rate-label').textContent = rate === null ? data.rateMode === 'planning' ? 'Estimating rate…' : 'Enter rate in Summary' : `${data.rateMode === 'planning' ? 'Estimated' : 'Lender'} rate: ${rate.toFixed(4).replace(/0{1,2}$/, '')}%`;
+    if (data.rateMode === 'planning') $('fi-interest-rate').value = rate ?? '';
+    root.querySelector('label[for="fi-interest-rate"]').textContent = whatIf || defaultWhatIf ? 'What-if interest rate (%)' : data.rateMode === 'quote' ? 'Lender interest rate (%)' : 'Estimated interest rate (%)';
+    $('fi-interest-rate').placeholder = data.rateMode === 'planning' ? defaultWhatIf ? 'Loading what-if assumption' : 'Calculated from credit and LTV' : whatIf ? 'Enter a what-if note rate' : 'Enter lender note rate';
+    $('fi-interest-rate').parentElement.querySelector('.fi-hint').textContent = whatIf || defaultWhatIf ? 'Hypothetical assumption, not a lender quote. Select “Use a what-if rate” to edit. Credit changes do not change this assumed rate.' : 'Select “Use my lender rate” to enter a quote, or “Use a what-if rate” to test an assumption. Note rate is used for payments; APR includes fees.';
+    $('fi-rate-label').textContent = rate === null ? data.rateMode === 'planning' ? 'Estimating rate…' : 'Enter rate in Summary' : `${whatIf ? 'What-if' : data.rateMode === 'planning' ? 'Estimated' : 'Lender'} rate: ${rate.toFixed(4).replace(/0{1,2}$/, '')}%`;
     creditHint.textContent = data.creditScore === null ? 'Enter your credit score to estimate pricing. No credit score is assumed.'
       : data.loanType === 'VA' && result?.loan.loanAmount === 0 ? 'No mortgage balance is financed. Credit does not change the remaining taxes, insurance or other ownership costs.'
       : data.loanType === 'VA' && data.rateMode === 'quote' ? 'VA uses your entered lender rate. Changing credit scores does not replace that quote. VA has no monthly mortgage insurance.'
+      : whatIf || defaultWhatIf ? `This what-if rate is an editable assumption, not pricing derived from your credit score. A lender quote is needed to confirm actual terms.${data.loanType === 'VA' ? ' VA stays selected and has no monthly mortgage insurance.' : ''}`
       : data.loanType === 'VA' ? result?.pricing?.activeCreditTier
         ? `VA modeled tier: ${result.pricing.creditTier}. Scores in this band share the same estimated rate. This table is illustrative, not calibrated lender pricing. VA has no monthly mortgage insurance.`
-        : 'VA pricing is lender-specific. The active modeled tier appears with your estimate; scores outside the table need a lender rate. VA stays selected.'
+        : 'VA pricing is lender-specific. Below 620, use an editable what-if rate to estimate a payment. VA stays selected.'
       : data.creditScore >= 780 && data.creditScore <= 850
       ? `780–850 is the top pricing tier. A higher score within this tier does not reduce the modeled ${data.loanType === 'CONVENTIONAL' ? 'rate or PMI' : 'rate'}.`
       : data.loanType === 'FHA' ? 'Credit affects the FHA planning rate. FHA mortgage insurance follows loan amount, down payment and term rules. Lender approval is separate.'
@@ -151,14 +168,15 @@
     const fee = data.loanType === 'VA'
       ? `VA ${data.vaFeeStatus === 'exempt' ? 'fee exemption selected' : `${data.vaFeeStatus === 'first' ? 'first' : 'subsequent'} use; fee ${data.feePayment === 'finance' ? 'financed' : 'paid at closing'}`}`
       : data.loanType === 'FHA' ? `FHA upfront MIP ${data.feePayment === 'finance' ? 'financed' : 'paid at closing'}` : 'Conventional loan';
-    $('fi-assumptions-summary').textContent = `Scenario assumptions: ${rate ?? '—'}% fixed interest · ${data.termYears} years · ${text(data.propertyTaxAnnual)} annual tax · ${text(data.insuranceAnnual)} annual insurance · ${text(data.hoaMonthly)} monthly HOA · ${text(data.otherOwnershipMonthly)} other monthly costs. ${fee}. ${data.rateMode === 'planning' ? 'Illustrative rate baseline, not a current lender quote.' : ''} Edit below.`;
+    $('fi-assumptions-summary').textContent = `Scenario assumptions: ${rate ?? '—'}% fixed interest · ${data.termYears} years · ${text(data.propertyTaxAnnual)} annual tax · ${text(data.insuranceAnnual)} annual insurance · ${text(data.hoaMonthly)} monthly HOA · ${text(data.otherOwnershipMonthly)} other monthly costs. ${fee}. ${whatIf ? 'What-if interest assumption, not a lender quote or credit-based rate prediction.' : data.rateMode === 'planning' ? 'Illustrative rate baseline, not a current lender quote.' : ''} Edit below.`;
   }
   function handoff() {
     const reserve = readNumber($('fi-emergency-fund'));
     const validReserve = reserveTouched && reserve !== null && $('fi-emergency-fund').checkValidity() ? reserve : null;
     return {
-      source: 'PCSUnited-Military-Mortgage', version: '1.3.0', status: root.dataset.state,
+      source: 'PCSUnited-Military-Mortgage', version: '1.4.0', status: root.dataset.state,
       ready: root.dataset.state === 'ready', revision, ...clone(currentInput || capture()),
+      rateMode: result?.inputs.rateMode ?? currentInput?.rateMode ?? 'planning',
       interestRate: result?.inputs.interestRate ?? currentInput?.interestRate ?? null,
       totalMonthlyHousingCost: result?.monthly.totalHousing ?? null,
       mortgagePayment: result?.monthly.mortgagePayment ?? null,
@@ -213,11 +231,17 @@
     $('fi-upfront-note').textContent = result.upfront.excludes;
     $('fi-mi-note').textContent = result.mortgageInsurance.note;
     $('fi-program-note').textContent = result.notes.join(' ');
-    showState('ready', `${currentInput.loanType === 'FHA' ? 'FHA' : touched ? 'TheWing' : 'Example'} estimate · ${currentInput.rateMode === 'planning' ? 'illustrative rate, not a lender quote' : 'uses entered lender rate'}`);
+    const whatIf = result.inputs.rateMode === 'whatIf';
+    const poorCredit = currentInput.creditScore < 620 && loan.loanAmount > 0;
+    showState('ready', poorCredit
+      ? `Poor credit score (below-620 planning band) · ${whatIf ? 'What-if estimate only. A lender quote is needed to confirm your actual rate and payment.' : currentInput.rateMode === 'quote' ? 'Uses your entered lender rate. Confirm your quote and final terms with the lender.' : 'Planning estimate only. A lender quote is needed to confirm your actual rate and payment.'}`
+      : `${currentInput.loanType === 'FHA' ? 'FHA' : touched ? 'TheWing' : 'Example'} estimate · ${whatIf ? 'what-if rate assumption, not a lender quote' : currentInput.rateMode === 'planning' ? 'illustrative rate, not a lender quote' : 'uses entered lender rate'}`);
     emit();
   }
   function validResponse(data, input) {
     if (!data?.ok || data.contract !== CONTRACT || !data.monthly || !data.loan || !data.inputs || !data.upfront) return false;
+    const expectedMode = input.rateMode === 'planning' && input.loanType === 'VA' && input.creditScore < 620 && input.downPayment < input.homePrice ? 'whatIf' : input.rateMode;
+    if (data.inputs.rateMode !== expectedMode || (expectedMode === 'whatIf' && data.pricing?.rateSource !== 'whatIf')) return false;
     const numberKeys = ['principalInterest','propertyTax','insurance','hoa','mortgageInsurance','otherOwnership','mortgagePayment','totalHousing'];
     if (!numberKeys.every(k => typeof data.monthly[k] === 'number' && Number.isFinite(data.monthly[k]) && data.monthly[k] >= 0)) return false;
     const m = data.monthly;
@@ -296,6 +320,7 @@
     $(id).addEventListener(selectors.has(key) || key === 'termYears' ? 'change' : 'input', () => {
       touched = true; if (key === 'homePrice') homeTouched = true;
       if (key === 'loanType') routeNote.hidden = true;
+      if (key === 'rateMode') $('fi-interest-rate').value = $('fi-rate-mode').value === 'whatIf' ? result?.inputs.interestRate ?? '' : '';
       refresh();
     });
   }
@@ -318,6 +343,12 @@
     emit();
   });
   $('fi-retry').addEventListener('click', () => refresh(true));
+  whatIfButton.addEventListener('click', () => {
+    setInputs({rateMode:'whatIf', interestRate:result.inputs.interestRate});
+    $('fi-cost-details').open = true;
+    window.dispatchEvent(new CustomEvent('pcsunited:mortgage-view-request', {detail:{view:'summary',focus:false}}));
+    $('fi-interest-rate').focus();
+  });
   quoteButton.addEventListener('click', () => {
     setInputs({rateMode:'quote', interestRate:null});
     $('fi-cost-details').open = true;
@@ -339,7 +370,7 @@
     touched = true; homeTouched = true; refresh(true);
   }
   // Existing hosts can consume events and this in-memory API. No financial data is persisted.
-  const api = Object.freeze({ version: '1.3.0', getInputs: handoff, setInputs,
+  const api = Object.freeze({ version: '1.4.0', getInputs: handoff, setInputs,
     refresh: () => refresh(true), refreshAndEmit: () => refresh(true), refreshMortgageEstimate: () => refresh(true),
     getBasicBrain: () => basicBrain ? clone(basicBrain) : null,
     getComp: () => comp ? clone(comp) : null, getMarketIntent: () => market ? clone(market) : null,

@@ -184,12 +184,16 @@ test('VA table has bounded program-specific tiers and never clamps scores below 
     assert.match(r.pricing.reference,/760–850/);
   }
 });
-test('both mortgage contracts return actionable VA quote requirements without a stale payment',async()=>{
+test('standalone VA retains quote requirement while military provides labeled what-if payment',async()=>{
   const legacy={loanType:'va',price:330000,downPayment:20250,creditScore:500};
   const military={contract:'military-mortgage-v1',loanType:'VA',homePrice:330000,downPayment:20250,creditScore:500,interestRate:null,rateMode:'planning',termYears:30,propertyTaxAnnual:3125,insuranceAnnual:1125,hoaMonthly:0,otherOwnershipMonthly:0,vaFeeStatus:'first',feePayment:'finance'};
-  for(const body of [legacy,military]) {
+  for(const body of [legacy]) {
     const res=await handler({httpMethod:'POST',body:JSON.stringify(body)});const d=JSON.parse(res.body);
     assert.equal(res.statusCode,400);assert.equal(d.action,'enterLenderRate');assert.equal(d.field,'interestRate');
     assert.match(d.error,/not a loan denial/);assert.equal(d.monthly,undefined);
   }
+  const reply=await handler({httpMethod:'POST',body:JSON.stringify(military)});
+  const result=JSON.parse(reply.body);assert.equal(reply.statusCode,200);
+  assert.equal(result.pricing.rateSource,'whatIf');assert.equal(result.inputs.interestRate,7);
+  assert.ok(result.monthly.totalHousing>0);
 });
