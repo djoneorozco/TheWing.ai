@@ -167,3 +167,29 @@ test('nonstandard collateral needs both quotes and cannot assume an owner-occupi
   assert.equal(r.pricing.llpa.waiverAssumed,false);
   assert.equal(r.pricing.source,'User-entered note-rate quote');
 });
+
+test('VA table has bounded program-specific tiers and never clamps scores below 620',()=>{
+  for(const creditScore of [500,579,600,619]) {
+    assert.throws(()=>calc(fixture({loanType:'va',creditScore})),{statusCode:400,field:'interestRate',action:'enterLenderRate'});
+    const quoted=calc(fixture({loanType:'va',creditScore,interestRate:6.375}));
+    assert.equal(quoted.interestRate,6.375);assert.equal(quoted.pricing.activeCreditTier,null);
+    assert.equal(quoted.pricing.calibration,'userQuote');assert.equal(quoted.monthly.pmi,0);
+  }
+  for(const [creditScore,tier,rate] of [[620,'620–639',6.975],[639,'620–639',6.975],[640,'640–659',6.85],[659,'640–659',6.85],[660,'660–679',6.725],[740,'740–759',6.225],[759,'740–759',6.225],[760,'760–850',6.1],[780,'760–850',6.1],[850,'760–850',6.1]]) {
+    const r=calc(fixture({loanType:'va',creditScore}));
+    assert.equal(r.interestRate,rate);assert.equal(r.pricing.creditTier,tier);
+    assert.equal(r.pricing.calibration,'illustrative');assert.equal(r.pricing.sourceUrl,null);
+    assert.equal(r.pricing.asOf,null);assert.equal(r.pricing.stale,true);
+    assert.equal(r.pricing.pointsAssumed,null);assert.equal(r.pricing.llpa,null);
+    assert.match(r.pricing.reference,/760–850/);
+  }
+});
+test('both mortgage contracts return actionable VA quote requirements without a stale payment',async()=>{
+  const legacy={loanType:'va',price:330000,downPayment:20250,creditScore:500};
+  const military={contract:'military-mortgage-v1',loanType:'VA',homePrice:330000,downPayment:20250,creditScore:500,interestRate:null,rateMode:'planning',termYears:30,propertyTaxAnnual:3125,insuranceAnnual:1125,hoaMonthly:0,otherOwnershipMonthly:0,vaFeeStatus:'first',feePayment:'finance'};
+  for(const body of [legacy,military]) {
+    const res=await handler({httpMethod:'POST',body:JSON.stringify(body)});const d=JSON.parse(res.body);
+    assert.equal(res.statusCode,400);assert.equal(d.action,'enterLenderRate');assert.equal(d.field,'interestRate');
+    assert.match(d.error,/not a loan denial/);assert.equal(d.monthly,undefined);
+  }
+});

@@ -55,8 +55,22 @@ let browser;
     await page.waitForSelector('#pcsu-financial-input-panel[data-state="invalid"]');
     assert.match(await page.locator('#fi-total-cost-source').textContent(),/10% down/);checks++;
     if(!path.includes('Civilian')) {
-      const va=await set({loanType:'VA',creditScore:619,downPayment:0});
+      await page.evaluate(()=>window.PCSUnitedMilitaryMortgage.setInputs({loanType:'VA',creditScore:619,downPayment:0,interestRate:null}));
+      await page.waitForSelector('#pcsu-financial-input-panel[data-state="quote-required"]');
+      assert.equal((await state()).loanType,'VA');assert.equal((await state()).mortgageEstimate,null);checks+=2;
+      await page.evaluate(()=>window.PCSUnitedMortgageViews.setView('calculator'));
+      await page.locator('#fi-enter-lender-rate').click();
+      assert.equal(await page.locator('#fi-rate-mode').inputValue(),'quote');checks++;
+      await page.locator('#fi-interest-rate').fill('6.25');await ready();
+      const va=await state();
       assert.equal(va.loanType,'VA');assert.equal(va.mortgageEstimate.monthly.mortgageInsurance,0);checks+=2;
+      for(const creditScore of [500,580,619]) {
+        const s=await set({creditScore});assert.equal(s.interestRate,6.25);assert.equal(s.totalMonthlyHousingCost,va.totalMonthlyHousingCost);checks+=2;
+      }
+      for(const [creditScore,tier] of [[620,'620–639'],[659,'640–659'],[660,'660–679'],[759,'740–759'],[762,'760–850'],[800,'760–850']]) {
+        const s=await set({creditScore,interestRate:null});
+        assert.equal(s.mortgageEstimate.pricing.creditTier,tier);assert.match(await page.locator('#fi-credit-help').textContent(),new RegExp(tier));checks+=2;
+      }
     }
     const final=await set({...start,creditScore:619});
     for(const width of [1180,768,390,320]) {

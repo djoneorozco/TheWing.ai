@@ -164,7 +164,8 @@ test('below 620 routes only conventional automatic estimates to labeled FHA',()=
     assert.equal(r.inputs.pmiMonthly,null);assert.equal(r.loan.fee,5351.94);
     assert.ok(r.monthly.totalHousing>0);assert.equal(r.pricing.rateSource,'creditLtvPlanning');
     assert.match(r.notes.join(' '),/not an eligibility decision/);
-    const va=calc(fixture({creditScore,rateMode:'planning',interestRate:null}));
+    assert.throws(()=>calc(fixture({creditScore,rateMode:'planning',interestRate:null})),{action:'enterLenderRate'});
+    const va=calc(fixture({creditScore,rateMode:'quote',interestRate:6.25}));
     assert.equal(va.inputs.loanType,'VA');assert.equal(va.routing,null);assert.equal(va.monthly.mortgageInsurance,0);
   }
   const boundary=calc(fixture({loanType:'CONVENTIONAL',downPayment:12500,creditScore:620,rateMode:'planning',interestRate:null}));

@@ -65,6 +65,7 @@ export function calculateMilitaryMortgage(body) {
       aprOverride: rateMode === 'quote' ? interestRate : null,
       occupancy: 'primary', propertyType: 'singleFamily' });
   } catch (error) {
+    if (error.action === 'enterLenderRate') throw error;
     if (error.statusCode === 400) invalid('interestRate', error.message);
     throw error;
   }
@@ -135,7 +136,7 @@ export function calculateMilitaryMortgage(body) {
   const totalCashNeeded = purchaseCash !== null && moveInCosts !== null ? round2(purchaseCash + moveInCosts) : null;
   const reservesAfterPurchase = totalCashNeeded !== null && cashAvailable !== null ? round2(cashAvailable-totalCashNeeded) : null;
   return {
-    ok: true, contract: MILITARY_MORTGAGE_CONTRACT, version: '1.2.0', pricing, routing,
+    ok: true, contract: MILITARY_MORTGAGE_CONTRACT, version: '1.3.0', pricing, routing,
     inputs: { loanType, rateMode, homePrice, downPayment, interestRate, termYears, creditScore, propertyTaxAnnual, insuranceAnnual,
       hoaMonthly, otherOwnershipMonthly, pmiMonthly: loanType === 'CONVENTIONAL' ? pmiMonthly : null, vaFeeStatus, feePayment, ...cashInputs },
     monthly, loan: { baseLoan, financedFee, loanAmount, fee, feeRate, feeLabel, feePaidAtClosing },

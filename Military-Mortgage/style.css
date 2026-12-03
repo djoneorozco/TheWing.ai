@@ -780,7 +780,8 @@ body { margin: 0; padding: 24px; background: #071018; }
 #pcsu-financial-input-panel [aria-invalid="true"] { border-color: var(--danger); }
 #pcsu-financial-input-panel[data-state="error"] .fi-total-cost-dot,
 #pcsu-financial-input-panel[data-state="invalid"] .fi-total-cost-dot { background: var(--danger); }
-#pcsu-financial-input-panel[data-state="pending"] .fi-total-cost-dot { background: var(--gold); }
+#pcsu-financial-input-panel[data-state="pending"] .fi-total-cost-dot,
+#pcsu-financial-input-panel[data-state="quote-required"] .fi-total-cost-dot { background: var(--gold); }
 #pcsu-financial-input-panel .fi-total-cost-value { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 #pcsu-financial-input-panel .fi-footer-note { color: var(--muted); font-size: 14px; line-height: 1.5; padding: 18px 0 0; margin: 0; }
 @media (max-width: 760px) {
