@@ -1,4 +1,4 @@
-/* PCSUnited Military Mortgage v1.4.0 — thin client; TheWing backend calculates. */
+/* PCSUnited Military Mortgage v1.5.0 — thin client; TheWing backend calculates. */
 (() => {
   'use strict';
   const root = document.getElementById('pcsu-financial-input-panel');
@@ -53,6 +53,10 @@
   const sliders = ['home-price', 'down-payment', 'credit-score', 'emergency-fund'];
   let revision = 0, controller = null, timer = null, result = null, currentInput = null;
   let touched = false, homeTouched = false, reserveTouched = false, basicBrain = null, comp = null, market = null;
+  let capitalReservesLinked = false, capitalReserves = null;
+  const cashSource = document.createElement('p');
+  cashSource.id = 'fi-cash-source'; cashSource.className = 'fi-hint'; cashSource.hidden = true;
+  $('fi-cash-available').after(cashSource);
 
   function readNumber(element) {
     const value = element.value.trim() === '' ? null : Number(element.value);
@@ -174,14 +178,15 @@
     const reserve = readNumber($('fi-emergency-fund'));
     const validReserve = reserveTouched && reserve !== null && $('fi-emergency-fund').checkValidity() ? reserve : null;
     return {
-      source: 'PCSUnited-Military-Mortgage', version: '1.4.0', status: root.dataset.state,
+      source: 'PCSUnited-Military-Mortgage', version: '1.5.0', status: root.dataset.state,
       ready: root.dataset.state === 'ready', revision, ...clone(currentInput || capture()),
       rateMode: result?.inputs.rateMode ?? currentInput?.rateMode ?? 'planning',
       interestRate: result?.inputs.interestRate ?? currentInput?.interestRate ?? null,
       totalMonthlyHousingCost: result?.monthly.totalHousing ?? null,
       mortgagePayment: result?.monthly.mortgagePayment ?? null,
       mortgageEstimate: result ? clone(result) : null,
-      emergencyFund: validReserve, emergencyFundBasis: 'after-closing', emergencyFundUserEntered: reserveTouched,
+      emergencyFund: capitalReservesLinked ? result?.upfront.reservesAfterPurchase ?? null : validReserve, emergencyFundBasis: 'after-closing', emergencyFundUserEntered: reserveTouched,
+      capitalReservesLinked,
       hasUserInteracted: touched
     };
   }
@@ -203,7 +208,7 @@
   function renderResult() {
     const m = result.monthly, loan = result.loan;
     syncLabels();
-    const calculated=result.upfront.cashPlanStarted;
+    const calculated=result.upfront.cashPlanStarted || capitalReservesLinked;
     $('fi-emergency-fund').disabled=calculated;
     $('fi-emergency-fund-slider').disabled=calculated;
     if(calculated){
@@ -213,8 +218,11 @@
       $('fi-emergency-fund').value=$('fi-emergency-fund').dataset.manualValue;delete $('fi-emergency-fund').dataset.manualValue;
     }
     $('fi-emergency-fund').closest('.fi-field').querySelector('.fi-hint').textContent=calculated
-      ? 'Calculated from Summary → Cash needed to buy this home. Complete those fields to see cash remaining.'
+      ? capitalReservesLinked
+        ? `Current reserves from Financial Utility: ${capitalReserves === null ? 'not entered' : money(capitalReserves)}. ${result.upfront.reservesAfterPurchase === null ? 'Complete available funds, closing costs, prepaids and moving costs in Summary to calculate what remains. Enter 0 only for costs that do not apply.' : result.upfront.reservesAfterPurchase < 0 ? 'Your entered purchase and moving costs exceed these funds. Review the shortfall in Summary.' : 'Emergency Fund shows what remains after your entered purchase and moving costs.'}`
+        : 'Calculated from Summary → Cash needed to buy this home. Complete those fields to see cash remaining.'
       : 'Enter cash expected after all purchase and moving costs, or calculate it under Summary → Cash needed to buy this home.';
+    $('fi-emergency-fund').placeholder = calculated ? 'Complete purchase costs in Summary' : 'Not entered';
     syncSliders();
     renderRows('fi-monthly-breakdown', [
       ['Principal & interest', m.principalInterest], ['Property taxes', m.propertyTax],
@@ -369,8 +377,21 @@
     if (Object.hasOwn(values,'emergencyFund')) { $('fi-emergency-fund').value = values.emergencyFund ?? ''; reserveTouched = true; }
     touched = true; homeTouched = true; refresh(true);
   }
+  function setCapitalReserves(value) {
+    if (value !== null && !(typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1000000)) return;
+    if ((!capitalReservesLinked && value === null) || (capitalReservesLinked && value === capitalReserves)) return;
+    capitalReservesLinked = true; capitalReserves = value;
+    $('fi-cash-available').value = value ?? '';
+    $('fi-cash-available').readOnly = true;
+    $('fi-cash-available').setAttribute('aria-describedby',cashSource.id);
+    cashSource.hidden = false;
+    cashSource.textContent = 'Linked to Total Savings, Investments & Reserves in Financial Utility. Edit the balance there; purchase and moving costs are deducted here once.';
+    // Do not turn an old manual after-closing amount into a second source of cash.
+    reserveTouched = false;
+    refresh(true);
+  }
   // Existing hosts can consume events and this in-memory API. No financial data is persisted.
-  const api = Object.freeze({ version: '1.4.0', getInputs: handoff, setInputs,
+  const api = Object.freeze({ version: '1.5.0', getInputs: handoff, setInputs, setCapitalReserves,
     refresh: () => refresh(true), refreshAndEmit: () => refresh(true), refreshMortgageEstimate: () => refresh(true),
     getBasicBrain: () => basicBrain ? clone(basicBrain) : null,
     getComp: () => comp ? clone(comp) : null, getMarketIntent: () => market ? clone(market) : null,

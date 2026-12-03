@@ -1,6 +1,6 @@
 # Military Mortgage: Calculator, Visualization and Summary
 
-Version 1.4.0 preserves the compact dark calculator in the supplied reference. The separate view controls replace the content in the same panel. Entries remain in memory when switching views. No chat service, account, or browser persistence is used.
+Version 1.5.0 preserves the compact dark calculator in the supplied reference. The separate view controls replace the content in the same panel. Entries remain in memory when switching views. No chat service, account, or browser persistence is used.
 
 ## Files
 
@@ -80,3 +80,10 @@ PORT=8144 node scripts/preview-military-mortgage.mjs
 Visit `http://127.0.0.1:8144/Military-Mortgage/`, `inline-preview.html`, or `embed-preview.html` under that directory. The preview server calls the real local Netlify mortgage handler.
 
 With Playwright available, run `node scripts/test-mortgage-views-browser.cjs`. The test accepts `MORTGAGE_PREVIEW_URL`, `CHROME_PATH`, and `MORTGAGE_SCREENSHOTS`. Browser verification covers screen switching, keyboard charts/sliders, program changes, missing/zero values, errors/retry, stale responses, mobile overflow, same-page embeds, and cross-origin iframe controls/resize. Build regenerated embeds before testing or deployment.
+
+
+## Linked Financial Utility reserves
+
+Install `<script defer src="https://thewing.netlify.app/Webflow/financial-reserves-bridge.js"></script>` in the PCSU Financial Guidance page footer. It supplements the existing income/budget embeds; no replacement of the Financial Utility form is required. The script reads `capitalReservesTotal`, including explicit zero, on `pcsu:financial-income-change` and after iframe reload/handshake. Blank/invalid remains null, independently of income completeness. Messages validate origin, exact parent/frame, version and monotonic revision.
+
+The budget displays current reserves before purchase costs. Mortgage Summary receives the same amount in `cashAvailable`, with the linked field read-only. The canonical mortgage engine deducts down payment, cash loan fees, closing costs, prepaids and moving costs once. Emergency Fund remains unknown until those cost entries are complete; entering zero explicitly is supported. Later source edits/clears recalculate or clear remaining funds without changing income, loan pricing or down payment. An existing manual after-closing amount is no longer authoritative once the source is linked. Hosts without the new bridge retain manual entry. No balances are persisted.

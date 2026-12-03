@@ -1,4 +1,4 @@
-/* Finance-UX v3.1: UI state only. Financial results come from TheWing. */
+/* Finance-UX v3.2: UI state only. Financial results come from TheWing. */
 (() => {
  'use strict';
  const $=id=>document.getElementById(id), money=n=>n==null?'—':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(n), pct=n=>n==null?'—':n.toFixed(1)+'%';
@@ -6,6 +6,7 @@
  const labels={'monthly-expenses':'monthly expenses',debt:'monthly debt payments',lifestyle:'lifestyle spending',other:'other monthly expenses'};
  const state={categories:{},activeCategory:'monthly-expenses',sortMode:'high-low',grossMonthly:null,netMonthly:null,incomeBreakdown:null,savingsMonthly:0,emergencyFund:null,bufferMonthly:500,extraBufferMonthly:500,reviewed:false,location:'No base selected',scenario:{loanType:'va',termYears:30,creditScore:720,interestRate:null,downPayment:0,propertyTaxPercent:1.25,insurancePercent:.45,hoaMonthly:0,pmiMonthly:null,fundingFeeExempt:false,priorUse:'first_use',financeFundingFee:true}};
  let result=null,seq=0,controller,timer,parentOrigin=null,parentRevision=-1,loaded=false;
+ let reserveRevision=-1, reservesLinked=false;
  // Explicit standalone embedding keeps income entry inside the tool; no parent financial transport.
  const civilian=document.body.dataset.audience==='civilian';
  if(civilian){state.location='Your household';state.scenario.loanType='conventional';}
@@ -29,10 +30,28 @@
   },0);
  }
  function analysisSnapshot(){
-  const keys=['grossMonthly','netMonthly','savingsMonthly','emergencyFund','bufferMonthly','extraBufferMonthly','reviewed'];
+  const keys=['grossMonthly','netMonthly','savingsMonthly','emergencyFund','emergencyFundBasis','bufferMonthly','extraBufferMonthly','reviewed'];
   const snapshot={revision:seq,status:!loaded?'loading':result?'ready':'pending',mortgageLinked,
    state:{...Object.fromEntries(keys.map(key=>[key,state[key]])),items:rows().map(x=>({id:x.id,label:x.label,category:x.category,value:x.value,minimumPayment:x.minimumPayment??x.value,essential:x.essential===true,housing:x.housing===true,continues:x.continues===true}))}};
   return structuredClone(snapshot);
+ }
+ function receiveReserves(d){
+  if(!Number.isInteger(d.revision)||d.revision<=reserveRevision)return;
+  const value=d.capitalReservesTotal;
+  if(value!==null&&!(typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=1000000))return;
+  reserveRevision=d.revision;
+  if(!reservesLinked&&value===null)return;
+  if(reservesLinked&&state.emergencyFund===value)return;
+  reservesLinked=true;state.emergencyFund=value;state.emergencyFundBasis='current-reserves';
+  // Projected budgets defer other health cards; keep the linked current balance visible.
+  if(projected){const card=$('emergencyFundAmount').closest('section');document.querySelector('.financial-sidebar').append(card);}
+  $('fu-emergency').value=value??'';$('fu-emergency').readOnly=true;
+  let note=$('fu-reserves-source');
+  if(!note){note=document.createElement('p');note.id='fu-reserves-source';note.className='health-metric-card__recommendation';$('emergencyFundAmount').after(note);}
+  note.textContent='Current reserves from Financial Utility · before purchase and moving costs.';
+  $('fu-emergency').setAttribute('aria-describedby',note.id);
+  schedule();
+  $('emergencyFundAmount').textContent=money(value);
  }
  function sendAnalysis(requestId){post('pcsu:finance-analysis-state',{requestId,snapshot:analysisSnapshot()});}
  const icons=()=>window.lucide?.createIcons({attrs:{'stroke-width':2}});
@@ -107,7 +126,7 @@
   document.querySelectorAll('.expense-row').forEach(paint);decorateMortgage();icons();
  }
  function paint(row){const x=rows().find(x=>x.id===row.dataset.id),r=row.querySelector('[type=range]'),b=row.querySelector('output');r.max=String(Math.max(x.max,x.value));r.value=String(x.value);b.textContent=money(x.value);const p=Math.min(100,x.value/Number(r.max)*100);r.style.setProperty('--range-progress',p+'%');b.style.left=`calc(${p}% + ${(50-p)*.45}px)`;b.style.transform='translateX(-50%)';}
- function clear(){result=null;sendAnalysis();$('fu-cash-state').textContent=state.netMonthly==null?'Add take-home pay':'Updating…';window.dispatchEvent(new CustomEvent('pcsunited:financial-invalidated'));for(const id of ['cashFlowAmount','cashFlowFooterAmount','cashFlowPercentage','monthlyIncomeDonut','monthlyIncomeValue','totalExpensesValue','totalDebtValue','totalSavingsValue','expensesIncomeRatio','emergencyFundAmount','emergencyFundMonths','debtIncomeRatio','fu-payment','fu-price','fu-remaining'])$(id).textContent='—';$('fu-explore').disabled=true;document.querySelectorAll('.health-status').forEach(e=>{e.textContent='Pending';e.style.color='var(--pcsu-text-muted)';});document.querySelectorAll('.income-donut__segment').forEach(e=>e.style.strokeDasharray='0 100');}
+ function clear(){result=null;sendAnalysis();$('fu-cash-state').textContent=state.netMonthly==null?'Add take-home pay':'Updating…';window.dispatchEvent(new CustomEvent('pcsunited:financial-invalidated'));for(const id of ['cashFlowAmount','cashFlowFooterAmount','cashFlowPercentage','monthlyIncomeDonut','monthlyIncomeValue','totalExpensesValue','totalDebtValue','totalSavingsValue','expensesIncomeRatio','emergencyFundAmount','emergencyFundMonths','debtIncomeRatio','fu-payment','fu-price','fu-remaining'])$(id).textContent='—';if(reservesLinked)$('emergencyFundAmount').textContent=money(state.emergencyFund);$('fu-explore').disabled=true;document.querySelectorAll('.health-status').forEach(e=>{e.textContent='Pending';e.style.color='var(--pcsu-text-muted)';});document.querySelectorAll('.income-donut__segment').forEach(e=>e.style.strokeDasharray='0 100');}
  function schedule(){incomeView();if(!loaded)return;seq++;controller?.abort();clearTimeout(timer);clear();$('fu-status').textContent='Updating your budget…';timer=setTimeout(calculate,300);}
  async function calculate(){
   if(projected && mortgageLinked && mortgage.status!=='ready'){clear();$('fu-cash-state').textContent='Mortgage pending';$('fu-status').textContent='Complete the mortgage estimate in Section 02, or enter your payment.';return;}
@@ -151,16 +170,16 @@
  async function boot(){
   try{const r=await fetch(document.body.dataset.itemsUrl||'items.json');if(!r.ok)throw Error();state.categories=await r.json();}catch{$('expenseList').textContent='Budget categories could not load. Reload to try again.';return;}
   installMortgage();loaded=true;bind();render();clear();if(!embedded||inlineIncome)$('fu-income-fields').hidden=false;if(inlineIncome){state.location='Your household';$('fu-explore').hidden=true;}$('selectedLocation').textContent=state.location;icons();schedule();
-  try{const o=new URL(document.referrer).origin;if(allowed(o))parentOrigin=o;}catch{}post('pcsu:finance-ready');queueSize(true);window.dispatchEvent(new CustomEvent('pcsunited:financial-ready',{detail:{state,metrics:null}}));
+  try{const o=new URL(document.referrer).origin;if(allowed(o))parentOrigin=o;}catch{}post('pcsu:finance-ready');post('pcsu:reserves-request');queueSize(true);window.dispatchEvent(new CustomEvent('pcsunited:financial-ready',{detail:{state,metrics:null}}));
  }
- window.addEventListener('message',e=>{const d=e.data;if(inlineIncome||e.source!==parent||!allowed(e.origin)||!d||d.source!=='pcsu-finance-host'||d.version!==1)return;parentOrigin=e.origin;queueSize();if(d.type==='pcsu:finance-review'){if(typeof d.reviewed==='boolean'&&loaded){state.reviewed=d.reviewed;$('fu-reviewed').checked=d.reviewed;schedule();}return;}if(d.type==='pcsu:finance-request-size'){queueSize(true);return;}if(d.type==='pcsu:finance-analysis-request'){if(typeof d.requestId==='string'&&d.requestId.length<=100)sendAnalysis(d.requestId);return;}if(d.type!=='pcsu:finance-context'||!Number.isInteger(d.revision)||d.revision<parentRevision)return;parentRevision=d.revision;
+ window.addEventListener('message',e=>{const d=e.data;if(inlineIncome||e.source!==parent||!allowed(e.origin)||!d||d.source!=='pcsu-finance-host'||d.version!==1)return;parentOrigin=e.origin;queueSize();if(d.type==='pcsu:reserves-context'){receiveReserves(d);return;}if(d.type==='pcsu:finance-review'){if(typeof d.reviewed==='boolean'&&loaded){state.reviewed=d.reviewed;$('fu-reviewed').checked=d.reviewed;schedule();}return;}if(d.type==='pcsu:finance-request-size'){queueSize(true);return;}if(d.type==='pcsu:finance-analysis-request'){if(typeof d.requestId==='string'&&d.requestId.length<=100)sendAnalysis(d.requestId);return;}if(d.type!=='pcsu:finance-context'||!Number.isInteger(d.revision)||d.revision<parentRevision)return;parentRevision=d.revision;
   if(projected){
    state.incomeSources=Array.isArray(d.incomeSources)?d.incomeSources.filter(x=>typeof x?.label==='string'&&typeof x.amount==='number'&&Number.isFinite(x.amount)&&x.amount>=0).slice(0,20):[];
    if(Object.hasOwn(d,'mortgage')){const m=d.mortgage;const valid=m?.status==='ready'&&typeof m.amount==='number'&&Number.isFinite(m.amount)&&m.amount>=0&&m.amount<=1000000;const next={status:valid?'ready':'unavailable',amount:valid?m.amount:null,example:m?.example===true};pendingMortgage=JSON.stringify(mortgage)!==JSON.stringify(next);mortgage=next;applyMortgage();}
    if(Object.hasOwn(d,'savingsMonthly')&&d.savingsMonthly===null){state.savingsMonthly=0;$('fu-savings').value='';}
   }
   const b=d.incomeBreakdown;state.incomeBreakdown=b&&typeof b==='object'?Object.fromEntries(['militaryMonthly','additionalMonthly','basePay','bah','bas'].map(key=>[key,typeof b[key]==='number'&&Number.isFinite(b[key])&&b[key]>=0&&b[key]<=1000000?b[key]:null])):null;for(const key of ['grossMonthly','netMonthly'])state[key]=typeof d[key]==='number'&&Number.isFinite(d[key])&&d[key]>=0?d[key]:null;if(Object.hasOwn(d,'savingsMonthly')&&typeof d.savingsMonthly==='number'&&Number.isFinite(d.savingsMonthly)&&d.savingsMonthly>=0&&d.savingsMonthly<=1000000){state.savingsMonthly=d.savingsMonthly;$('fu-savings').value=d.savingsMonthly;}if(typeof d.location==='string')state.location=d.location.slice(0,160);if(d.scenario&&typeof d.scenario==='object')state.scenario={...d.scenario};$('selectedLocation').textContent=state.location;$('fu-gross').value=state.grossMonthly??'';$('fu-net').value=state.netMonthly??'';if(loaded&&pendingMortgage){pendingMortgage=false;render();}schedule();});
- window.PCSUnitedFinancial={getState:()=>structuredClone(state),getMetrics:()=>result?.metrics??null,updateIncome:v=>{state.netMonthly=Number(v);schedule();},updateSavings:v=>{state.savingsMonthly=Number(v);$('fu-savings').value=v;schedule();},updateEmergencyFund:v=>{state.emergencyFund=Number(v);$('fu-emergency').value=v;schedule();},reset:()=>location.reload()};
+ window.PCSUnitedFinancial={getState:()=>structuredClone(state),getMetrics:()=>result?.metrics??null,updateIncome:v=>{state.netMonthly=Number(v);schedule();},updateSavings:v=>{state.savingsMonthly=Number(v);$('fu-savings').value=v;schedule();},updateEmergencyFund:v=>{if(reservesLinked)return;state.emergencyFund=v==null||v===''?null:Number(v);$('fu-emergency').value=v??'';schedule();},reset:()=>location.reload()};
  function start(){
   if(embedded&&!inlineIncome){
    if(window.ResizeObserver)new ResizeObserver(()=>queueSize()).observe($('budgetApp'));

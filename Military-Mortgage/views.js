@@ -112,9 +112,9 @@
     const i = r.inputs, loan = r.loan;
     text('mm-summary-total', money(r.monthly.totalHousing));
     text('mm-summary-price', money(i.homePrice)); text('mm-summary-loan', money(loan.loanAmount));
-    const u=r.upfront, calculated=u.cashPlanStarted;
+    const u=r.upfront, calculated=u.cashPlanStarted || snapshot.capitalReservesLinked;
     const reserve=calculated?u.reservesAfterPurchase:snapshot.emergencyFundUserEntered?snapshot.emergencyFund:null;
-    text('mm-summary-reserve', reserve == null ? 'Not entered' : money(reserve));
+    text('mm-summary-reserve', reserve == null ? calculated ? 'Complete purchase costs' : 'Not entered' : money(reserve));
     $('mm-summary-reserve').previousElementSibling.textContent=calculated?'Cash after purchase & moving':'Emergency fund after closing';
     const list=$('fi-purchase-breakdown');list.replaceChildren();
     for(const [label,value]of [['Purchase cash (includes paid deposits)',u.purchaseCash],['Purchase + moving costs',u.totalCashNeeded],['Cash remaining',u.reservesAfterPurchase]]){
