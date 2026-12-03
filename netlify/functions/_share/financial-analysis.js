@@ -39,6 +39,7 @@ export function calculateFinancialAnalysis(input) {
   if (!mortgage) missing.push('mortgage estimate');
   if (example) notes.push('Section 02 is still showing an example mortgage. Review its price, rate and costs.');
   if (mortgage) notes.push(mortgage.upfront.excludes);
+  if (mortgage?.inputs.rateMode === 'whatIf') notes.push('Mortgage payment uses a hypothetical what-if interest rate, not a lender quote. Actual financing terms need lender confirmation.');
 
   const state = input.budget?.state;
   let budget = null, housing = null, nonHousing = null, manuallyAdjusted = false, items = [];

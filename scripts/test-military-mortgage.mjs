@@ -166,7 +166,8 @@ test('below 620 routes only conventional automatic estimates to labeled FHA',()=
     assert.equal(r.inputs.pmiMonthly,null);assert.equal(r.loan.fee,5351.94);
     assert.ok(r.monthly.totalHousing>0);assert.equal(r.pricing.rateSource,'creditLtvPlanning');
     assert.match(r.notes.join(' '),/not an eligibility decision/);
-    assert.throws(()=>calc(fixture({creditScore,rateMode:'planning',interestRate:null})),{action:'enterLenderRate'});
+    const assumed=calc(fixture({creditScore,rateMode:'planning',interestRate:null}));
+    assert.equal(assumed.inputs.rateMode,'whatIf');assert.equal(assumed.inputs.interestRate,7);
     const va=calc(fixture({creditScore,rateMode:'quote',interestRate:6.25}));
     assert.equal(va.inputs.loanType,'VA');assert.equal(va.routing,null);assert.equal(va.monthly.mortgageInsurance,0);
   }
@@ -192,4 +193,38 @@ test('FHA low-score and minimum-down boundaries give specific guidance',()=>{
   assert.throws(()=>calc(fixture({loanType:'CONVENTIONAL',creditScore:619,downPayment:0,rateMode:'planning',interestRate:null})),{code:'INVALID_INPUT',field:'downPayment'});
   assert.throws(()=>calc(fixture({creditScore:499})),{code:'INVALID_INPUT',field:'creditScore'});
   for(const termYears of [10,15,20,25,30]) assert.ok(calc(fixture({termYears,rateMode:'planning',interestRate:null})).monthly.totalHousing>0);
+});
+
+
+test('VA below 620 keeps a labeled editable what-if payment without a quote',async()=>{
+  const scenario={homePrice:330000,downPayment:20250,rateMode:'planning',interestRate:null};
+  for(const creditScore of [500,579,580,599,619]) {
+    const input=fixture({...scenario,creditScore}),r=calc(input);
+    assert.equal(r.inputs.loanType,'VA');assert.equal(r.inputs.rateMode,'whatIf');
+    assert.equal(r.inputs.interestRate,7);assert.equal(r.pricing.defaultWhatIf,true);
+    assert.equal(r.pricing.rateSource,'whatIf');assert.equal(r.pricing.calibration,'whatIf');
+    assert.equal(r.pricing.activeCreditTier,null);assert.equal(r.pricing.spreadPct,null);
+    assert.match(r.pricing.source,/Hypothetical/);assert.match(r.notes.join(' '),/not a lender quote/);
+    assert.equal(r.loan.baseLoan,309750);assert.equal(r.loan.fee,4646.25);
+    assert.equal(r.monthly.principalInterest,expectedPI(314396.25,7,30));
+    assert.equal(r.monthly.mortgageInsurance,0);assert.equal(r.routing,null);
+    const response=await handler({httpMethod:'POST',body:JSON.stringify(input)});
+    assert.equal(response.statusCode,200);assert.equal(JSON.parse(response.body).inputs.rateMode,'whatIf');
+    const restored=calc(r.inputs);assert.equal(restored.inputs.rateMode,'whatIf');assert.deepEqual(restored.monthly,r.monthly);
+  }
+  let previous=-1;
+  for(const interestRate of [0,6.25,7,8]) {
+    const r=calc(fixture({...scenario,creditScore:599,rateMode:'whatIf',interestRate}));
+    assert.equal(r.pricing.defaultWhatIf,false);assert.equal(r.inputs.interestRate,interestRate);
+    assert.equal(r.monthly.principalInterest,expectedPI(r.loan.loanAmount,interestRate,30));
+    assert.ok(r.monthly.totalHousing>previous);previous=r.monthly.totalHousing;
+    assert.deepEqual(calc({...r.inputs,creditScore:850}).monthly,r.monthly);
+  }
+  for(const interestRate of [null,-1,31,'7',NaN]) assert.throws(()=>calc(fixture({...scenario,rateMode:'whatIf',interestRate})),{field:'interestRate'});
+  const quoted=calc(fixture({...scenario,creditScore:599,rateMode:'quote',interestRate:6.25}));
+  assert.equal(quoted.pricing.calibration,'userQuote');assert.equal(quoted.inputs.interestRate,6.25);
+  const automatic=calc(fixture({...scenario,creditScore:620}));
+  assert.equal(automatic.inputs.rateMode,'planning');assert.equal(automatic.inputs.interestRate,6.975);
+  const cash=calc(fixture({...scenario,creditScore:599,downPayment:330000}));
+  assert.equal(cash.loan.loanAmount,0);assert.equal(cash.monthly.principalInterest,0);
 });

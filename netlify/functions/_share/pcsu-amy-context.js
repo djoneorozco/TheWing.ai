@@ -38,7 +38,7 @@ export function sanitizeContext(raw) {
       context.income.sources = raw.income.sources.map(s => pick(s,['label','amount','basis']));
     }
   }
-  if (object(raw.mortgage)) context.mortgage = pick(raw.mortgage,[...mortgageKeys,'ready','status','hasUserInteracted','emergencyFund','emergencyFundBasis','emergencyFundUserEntered']);
+  if (object(raw.mortgage)) context.mortgage = pick(raw.mortgage,[...mortgageKeys,'rateMode','ready','status','hasUserInteracted','emergencyFund','emergencyFundBasis','emergencyFundUserEntered']);
   if (object(raw.budget)) {
     const s = raw.budget.state;
     context.budget = pick(raw.budget,['status','mortgageLinked']);
@@ -57,7 +57,7 @@ function add(facts,id,label,value,unit='USD/month',basis='calculated') {
 export function loanFacts(result,prefix='current',label='Current mortgage') {
   const facts = {};
   add(facts,prefix+'.price',label+' · home price',result.inputs.homePrice,'USD','scenario input');
-  add(facts,prefix+'.rate',label+' · entered note rate',result.inputs.interestRate,'%','scenario input');
+  add(facts,prefix+'.rate',label+(result.inputs.rateMode === 'whatIf' ? ' · what-if note-rate assumption (not a lender quote)' : ' · note rate'),result.inputs.interestRate,'%',result.inputs.rateMode === 'whatIf' ? 'hypothetical assumption' : 'scenario input');
   add(facts,prefix+'.term',label+' · loan term',result.inputs.termYears,'years','scenario input');
   for (const [key,title] of Object.entries({principalInterest:'principal and interest',propertyTax:'property tax',insurance:'home insurance',hoa:'HOA',mortgageInsurance:'mortgage insurance',otherOwnership:'other ownership costs',totalHousing:'total housing cost'})) add(facts,prefix+'.'+key,label+' · '+title,result.monthly[key]);
   add(facts,prefix+'.purchaseCash',label+' · purchase cash including entered closing costs',result.upfront.purchaseCash,'USD');
@@ -107,7 +107,8 @@ export function runScenario(name,args,request,packet,index) {
   const id='scenario'+index, facts={}, assumptions=[];
   let inputs;
   if (name === 'calculate_mortgage') {
-    inputs={...pick(request.context.mortgage,mortgageKeys),...edits};
+    inputs={...pick(request.context.mortgage,[...mortgageKeys,'rateMode']),...edits};
+    if (Object.hasOwn(edits,'interestRate')) inputs.rateMode = 'whatIf';
     const result=calculateMilitaryMortgage(inputs);
     Object.assign(facts,loanFacts(result,id,'What-if mortgage'));
     assumptions.push('A separate estimate; page entries are unchanged. Unchanged inputs carry over from the current mortgage, including any example values. Taxes and insurance stay at the entered dollar amounts.',...result.notes,result.assumptions.excludedCosts);

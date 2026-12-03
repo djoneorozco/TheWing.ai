@@ -38,7 +38,7 @@ let browser;
     assert.equal(low.interestRate,low.mortgageEstimate.pricing.noteRate);checks+=3;
     assert.equal(await page.locator('#fi-loan-type').inputValue(),'FHA');
     assert.match(await page.locator('#fi-routing-note').textContent(),/not an eligibility decision/);
-    assert.match(await page.locator('#fi-total-cost-source').textContent(),/FHA estimate/);checks+=3;
+    assert.match(await page.locator('#fi-total-cost-source').textContent(),/Poor credit score.*Planning estimate/);checks+=3;
     for(const creditScore of [580,600]) assert.ok((await set({...start,creditScore})).totalMonthlyHousingCost>0);
     checks+=2;
     const quoted=await set({...start,interestRate:5.875,pmiMonthly:50,creditScore:619});
@@ -55,24 +55,48 @@ let browser;
     await page.waitForSelector('#pcsu-financial-input-panel[data-state="invalid"]');
     assert.match(await page.locator('#fi-total-cost-source').textContent(),/10% down/);checks++;
     if(!path.includes('Civilian')) {
-      await page.evaluate(()=>window.PCSUnitedMilitaryMortgage.setInputs({loanType:'VA',creditScore:619,downPayment:0,interestRate:null}));
-      await page.waitForSelector('#pcsu-financial-input-panel[data-state="quote-required"]');
-      assert.equal((await state()).loanType,'VA');assert.equal((await state()).mortgageEstimate,null);checks+=2;
+      for (const creditScore of [500,599,619]) {
+        const assumed=await set({loanType:'VA',creditScore,downPayment:0,interestRate:null});
+        assert.equal(assumed.loanType,'VA');assert.equal(assumed.rateMode,'whatIf');checks+=2;
+        assert.equal(assumed.interestRate,7);assert.ok(assumed.totalMonthlyHousingCost>0);checks+=2;
+        assert.equal(assumed.mortgageEstimate.pricing.rateSource,'whatIf');checks++;
+        assert.match(await page.locator('#fi-total-cost-source').textContent(),/Poor credit score.*What-if estimate only.*lender quote is needed/);checks++;
+        assert.match(await page.locator('#fi-rate-label').textContent(),/What-if rate: 7.00%/);checks++;
+        assert.equal(await page.locator('#fi-rate-mode').inputValue(),'planning');checks++;
+      }
+      const initialAssumption=await state();
       await page.evaluate(()=>window.PCSUnitedMortgageViews.setView('calculator'));
-      await page.locator('#fi-enter-lender-rate').click();
-      assert.equal(await page.locator('#fi-rate-mode').inputValue(),'quote');checks++;
+      await page.locator('#fi-adjust-what-if').click();await ready();
+      assert.equal(await page.locator('#fi-rate-mode').inputValue(),'whatIf');checks++;
+      assert.equal(await page.locator('#fi-interest-rate').inputValue(),'7');checks++;
+      await page.locator('#fi-interest-rate').fill('8');await ready();
+      const changed=await state();
+      assert.equal(changed.rateMode,'whatIf');assert.equal(changed.interestRate,8);checks+=2;
+      assert.ok(changed.totalMonthlyHousingCost>initialAssumption.totalMonthlyHousingCost);checks++;
+      assert.match(await page.locator('#fi-assumptions-summary').textContent(),/What-if interest assumption/);checks++;
+      assert.equal((await set({creditScore:850})).interestRate,8);checks++;
+      const zero=await set({creditScore:599,rateMode:'whatIf',interestRate:0});
+      assert.equal(zero.mortgageEstimate.monthly.principalInterest,Math.round(zero.mortgageEstimate.loan.loanAmount/360*100)/100);checks++;
+      // Quotes require a fresh entry: do not silently relabel the assumption as a quote.
+      await page.locator('#fi-rate-mode').selectOption('quote');
+      await page.waitForSelector('#pcsu-financial-input-panel[data-state="invalid"]');
+      assert.equal(await page.locator('#fi-interest-rate').inputValue(),'');checks++;
       await page.locator('#fi-interest-rate').fill('6.25');await ready();
       const va=await state();
-      assert.equal(va.loanType,'VA');assert.equal(va.mortgageEstimate.monthly.mortgageInsurance,0);checks+=2;
+      assert.equal(va.loanType,'VA');assert.equal(va.rateMode,'quote');assert.equal(va.mortgageEstimate.monthly.mortgageInsurance,0);checks+=3;
       for(const creditScore of [500,580,619]) {
         const s=await set({creditScore});assert.equal(s.interestRate,6.25);assert.equal(s.totalMonthlyHousingCost,va.totalMonthlyHousingCost);checks+=2;
       }
+      // Auto fallback stays in automatic UI mode, so 620 restores tier pricing.
+      await set({creditScore:599,interestRate:null});
+      const restored=await set({creditScore:620});
+      assert.equal(restored.rateMode,'planning');assert.equal(restored.interestRate,6.975);checks+=2;
       for(const [creditScore,tier] of [[620,'620–639'],[659,'640–659'],[660,'660–679'],[759,'740–759'],[762,'760–850'],[800,'760–850']]) {
         const s=await set({creditScore,interestRate:null});
         assert.equal(s.mortgageEstimate.pricing.creditTier,tier);assert.match(await page.locator('#fi-credit-help').textContent(),new RegExp(tier));checks+=2;
       }
     }
-    const final=await set({...start,creditScore:619});
+    const final=await set({...start,loanType:path.includes('Civilian')?'CONVENTIONAL':'VA',creditScore:599});
     for(const width of [1180,768,390,320]) {
       await page.setViewportSize({width,height:900});
       for(const view of ['calculator','visualization','summary']) {

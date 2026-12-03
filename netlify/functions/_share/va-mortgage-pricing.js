@@ -26,6 +26,10 @@ export function vaCreditTier(score) {
   return VA_RATE_CONFIG.tiers.find(tier => score >= tier.min && score <= tier.max) ?? null;
 }
 
+// Scenario starting point only: not market data, a credit spread or a quote.
+// The military client labels this assumption and lets the user change it.
+export const VA_WHAT_IF_RATE = 7.00;
+
 export function vaQuoteRequired() {
   return Object.assign(new Error('VA pricing at this credit score requires a lender-specific interest-rate quote. Your VA selection and entries are kept. Enter a lender rate to calculate the payment; this is not a loan denial.'), {
     statusCode:400, code:'INVALID_INPUT', field:'interestRate', action:'enterLenderRate'
