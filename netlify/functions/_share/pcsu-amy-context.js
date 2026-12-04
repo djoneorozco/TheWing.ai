@@ -48,6 +48,10 @@ export function sanitizeContext(raw) {
       context.budget.state.items = s.items.map(row => pick(row,['id','label','category','value','minimumPayment','essential','housing','continues']));
     }
   }
+  if (raw.stressTest != null) {
+    if (!object(raw.stressTest)) throw Error('Invalid temporary budget test.');
+    context.stressTest = pick(raw.stressTest,['housingMonthly','expensesMonthly']);
+  }
   return context;
 }
 
@@ -67,12 +71,13 @@ export function loanFacts(result,prefix='current',label='Current mortgage') {
 export function buildPacket(context) {
   // This engine rejects stale linked income/mortgage generations and recalculates
   // from source inputs. Client-supplied results, truth packets and scores are dropped.
-  const a = calculateFinancialAnalysis(context), facts = {};
+  const a = calculateFinancialAnalysis(context), facts = {}, displayed = a.planning.summary;
+  const preview = a.planning.stressTest.active;
   add(facts,'income.gross','Total income before payroll deductions',a.income.grossMonthly,'USD/month','Section 01 reported income');
   add(facts,'income.net','Take-home income',a.income.netMonthly,'USD/month','Section 01 reported income and deductions');
   add(facts,'income.deductions','Payroll deductions',a.income.payrollDeductions,'USD/month','Section 01 entry');
   if (a.mortgage) Object.assign(facts,loanFacts(a.mortgage,'mortgage',a.summary.example?'Example mortgage':'Current mortgage'));
-  for (const [key,label] of Object.entries({housingMonthly:'Budget housing cost',nonHousingExpenses:'Other living expenses',monthlyDebt:'Debt payments',monthlySavings:'Planned savings',cashFlow:'Money left after expenses, debt and savings',beforeDeductionsRemaining:'Before-deductions remainder (not spendable cash)'})) add(facts,'budget.'+key,label,a.summary[key]);
+  for (const [key,label] of Object.entries({housingMonthly:'Budget housing cost',nonHousingExpenses:'Other living expenses',monthlyDebt:'Debt payments',monthlySavings:'Planned savings',cashFlow:'Money left after expenses, debt and savings',beforeDeductionsRemaining:'Before-deductions remainder (not spendable cash)'})) add(facts,'budget.'+key,(preview?'Temporary budget test · ':'')+label,displayed[key]);
   add(facts,'budget.reserves','Reserves after closing',a.summary.reservesAfterClosing,'USD');
   // A gross-only preview or an unreviewed budget is never exposed as affordability.
   if (a.summary.reviewed && !a.summary.example && a.income.netMonthly !== null) {
@@ -80,8 +85,8 @@ export function buildPacket(context) {
     add(facts,'budget.priceLimit','Provisional budget-based home price ceiling',a.planning.homeRange.upper,'USD');
   }
   return {version:VERSION,facts,missing:a.missing,warnings:a.notes,
-    state:{incomeEstimates:a.income.containsEstimates,exampleMortgage:a.summary.example,reviewedBudget:a.summary.reviewed,manuallyAdjustedHousing:a.summary.manuallyAdjusted},
-    guidance:{budget:'Cash flow already subtracts planned savings and the budget mortgage once. Gross income is not spendable cash. All outputs depend on entered assumptions; not lending approval.',range:a.planning.homeRange.assumptions??null},
+    state:{incomeEstimates:a.income.containsEstimates,exampleMortgage:a.summary.example,reviewedBudget:a.summary.reviewed,manuallyAdjustedHousing:a.summary.manuallyAdjusted,temporaryBudgetTest:preview},
+    guidance:{displayedAnalysis:a.planning.conclusion,temporaryBudgetTest:preview?a.planning.stressTest.note:null,budget:'Cash flow already subtracts planned savings and the budget mortgage once. Gross income is not spendable cash. All outputs depend on entered assumptions; not lending approval.',range:a.planning.homeRange.assumptions??null},
     source_catalog:SOURCES,analysis:a};
 }
 
@@ -113,7 +118,7 @@ export function runScenario(name,args,request,packet,index) {
     Object.assign(facts,loanFacts(result,id,'What-if mortgage'));
     assumptions.push('A separate estimate; page entries are unchanged. Unchanged inputs carry over from the current mortgage, including any example values. Taxes and insurance stay at the entered dollar amounts.',...result.notes,result.assumptions.excludedCosts);
   } else if (name === 'test_budget') {
-    inputs={housingMonthly:packet.analysis.summary.housingMonthly,expensesMonthly:packet.analysis.summary.nonHousingExpenses,...edits};
+    inputs={housingMonthly:packet.analysis.planning.summary.housingMonthly,expensesMonthly:packet.analysis.planning.summary.nonHousingExpenses,...edits};
     const result=calculateFinancialAnalysis({...request.context,stressTest:inputs}).planning;
     add(facts,id+'.housing','What-if · monthly housing cost',result.summary.housingMonthly);
     add(facts,id+'.expenses','What-if · other living expenses',result.summary.nonHousingExpenses);

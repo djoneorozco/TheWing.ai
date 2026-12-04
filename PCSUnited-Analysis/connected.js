@@ -13,6 +13,16 @@
   try { const origin = new URL(document.referrer).origin; if (allowed(origin)) parentOrigin = origin; } catch (_) {}
   function post(type) { if (parentOrigin && parent !== window) parent.postMessage({source:'pcsu-analysis',version:1,type,requestId},parentOrigin); }
   function status(text) { set('analysisConnectionStatus',text); }
+  function companionTakeaways(data=packet) {
+    if (parentOrigin !== 'https://orozcorealty.webflow.io') return;
+    const pending=document.documentElement.classList.contains('analysis-preview-pending');
+    const p=data?.planning;
+    const text=!pending&&p ? [p.stressTest.active?'Here are the key takeaways from your temporary budget test.':'Here are the key takeaways from your current analysis.',
+      p.conclusion,p.health.reason,
+      p.homeRange.upper!=null?`Your ${p.health.status==='stable'?'budget-based':'provisional'} home-price range is ${p.homeRange.lower!=null?wholeMoney(p.homeRange.lower)+' to ': 'up to '}${wholeMoney(p.homeRange.upper)}. This is a planning estimate, not loan approval.`:null
+    ].filter(Boolean).join('\n\n') : null;
+    parent.postMessage({source:'pcsu-analysis',version:1,type:'pcsu:analysis-takeaways',revision,sequence,text,stressTest:!pending&&p?.stressTest.active?{housingMonthly:p.stressTest.tested.housingMonthly,expensesMonthly:p.stressTest.tested.expensesMonthly}:null},parentOrigin);
+  }
   function labelFor(id,text) { const label = $(id)?.parentElement.querySelector('span'); if(label)label.textContent=text; }
   function installPlanningLayout() {
     const hero=document.querySelector('.affordability-hero');hero.classList.add('analysis-health-hero');
@@ -64,6 +74,7 @@
       for(const id of [sliderId,numberId])$(id).addEventListener('input',()=>{
         sequence++;controller?.abort();clearTimeout(timer);
         document.documentElement.classList.add('analysis-preview-pending');
+        companionTakeaways(null);
         const source=$(id),value=Number(source.value);
         if(source.value===''||!source.checkValidity()||!Number.isFinite(value)){
           set('stressStatus','Enter a valid amount to update the preview.');return;
@@ -185,12 +196,14 @@
     set('takeawayReserves',showReported?`Reported savings, investments and reserves: ${money(reported)}. After-closing cash is not established.`:s.reservesAfterClosing==null?'After-closing reserves have not been entered.':`Reserves after purchase: ${money(s.reservesAfterClosing)}.`);
     set('takeawayVALoan',m?`${m.inputs.loanType} scenario. Closing costs and eligibility require separate review.`:'Choose your mortgage assumptions in Section 02.');
     chart();
+    companionTakeaways(data);
   }
   async function calculate(value,preview=false) {
     if(!value)return;
     context=value;const token=++sequence;controller?.abort();controller=new AbortController();const abort=controller;
     if(!preview)render(null);
     document.documentElement.classList.add('analysis-preview-pending');
+    companionTakeaways(null);
     status(preview?'Updating your budget preview…':'Updating from your current entries…');
     const timeout=setTimeout(()=>abort.abort(),15000);
     try {
@@ -229,6 +242,7 @@
     $('analysisReportModal').hidden=false;$('closeAnalysisReportButton').focus();
   }
   function boot() {
+    document.documentElement.classList.toggle('tor-analysis-concierge',parentOrigin==='https://orozcorealty.webflow.io');
     installPlanningLayout();
     const banner=document.createElement('aside');banner.className='analysis-connection';
     const text=document.createElement('p');text.id='analysisConnectionStatus';text.setAttribute('role','status');text.textContent='Open this analysis from Financial Guidance to connect your figures.';
@@ -248,6 +262,9 @@
       const d=event.data;
       if(event.source!==parent||!allowed(event.origin)||!d||d.source!=='pcsu-analysis-host'||d.version!==1)return;
       parentOrigin=event.origin;
+      document.documentElement.classList.toggle('tor-analysis-concierge',parentOrigin==='https://orozcorealty.webflow.io');
+      if(d.type==='pcsu:analysis-takeaways-request'){companionTakeaways();return;}
+      if(d.type==='pcsu:analysis-open-report'&&parentOrigin==='https://orozcorealty.webflow.io'){report();return;}
       if(d.type==='pcsu:analysis-host-ready'){post('pcsu:analysis-ready');return;}
       if(d.type!=='pcsu:analysis-context'||d.requestId!==requestId||!Number.isInteger(d.revision)||d.revision<=revision)return;
       try{if(!d.context||JSON.stringify(d.context).length>100000)return;}catch(_){return;}
