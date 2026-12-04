@@ -101,3 +101,23 @@ test('what-if rate provenance survives context, recomputation and scenario edits
   const changed=runScenario('calculate_mortgage',{changes:[{field:'interestRate',value:7,evidence:'7%'}]},requestAuto,{facts:{}},2);
   assert.equal(changed.facts.find(f=>f.id==='scenario2.rate').value,7);
 });
+
+test('dashboard budget preview carries into chat without replacing original entries',()=>{
+  const c=fixture();c.stressTest={housingMonthly:1500,expensesMonthly:900,forgedResult:99999};
+  const r=request('Explain this preview',c),p=buildPacket(r.context);
+  assert.deepEqual(r.context.stressTest,{housingMonthly:1500,expensesMonthly:900});
+  assert.equal(p.analysis.summary.cashFlow,3599.75);
+  assert.equal(p.facts['budget.cashFlow'].value,2900);
+  assert.match(p.facts['budget.cashFlow'].label,/Temporary budget test/);
+  assert.equal(p.state.temporaryBudgetTest,true);
+  assert.match(p.guidance.displayedAnalysis,/temporary budget test/);
+  const scenario=runScenario('test_budget',{changes:[{field:'expensesMonthly',value:1000,evidence:'1000'}]},{...r,message:'Try expenses of 1000'},p,1);
+  assert.equal(scenario.inputs.housingMonthly,1500);
+  assert.equal(scenario.facts.find(f=>f.id==='scenario1.cashFlow').value,2800);
+  assert.equal(p.analysis.summary.housingMonthly,1000);
+});
+test('invalid or incomplete dashboard preview cannot become a chat fact',()=>{
+  for(const stressTest of [[],true,{housingMonthly:-1,expensesMonthly:900},{housingMonthly:1500},{housingMonthly:'1500',expensesMonthly:900},{housingMonthly:1e9,expensesMonthly:900}]){
+    assert.throws(()=>buildPacket(request('Explain',{...fixture(),stressTest}).context));
+  }
+});
