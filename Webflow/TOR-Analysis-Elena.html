@@ -2,9 +2,9 @@
 
 <style>
 #pcsu-ask-amy {
-  --mint: #91d8cc;
-  --line: #deedf22e;
-  color: #f8f7f2;
+  --mint: #e3c792;
+  --line: rgba(201,170,115,.16);
+  color: #f4efe6;
   font: 14px/1.5 Arial, sans-serif;
 }
 
@@ -56,11 +56,13 @@
   align-items: center;
   gap: 13px;
   padding: 9px 23px 9px 9px;
-  border: 1px solid #ffffff65;
+  border: 1px solid #d7b87590;
   border-radius: 99px;
-  background: linear-gradient(135deg, #24465d, #102c40);
-  box-shadow: 0 12px 40px #10283b45;
+  background: rgba(21,22,18,.82);
+  box-shadow: 0 12px 40px rgba(0,0,0,.34);
   text-align: left;
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
 }
 
 #pcsu-ask-amy .amy-launch img {
@@ -80,7 +82,7 @@
 #pcsu-ask-amy .amy-launch small {
   display: block;
   font-size: 12px;
-  color: #c9dfdf;
+  color: #d7b875;
 }
 
 /* Main panel */
@@ -95,10 +97,12 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid #ffffff58;
+  border: 1px solid rgba(201,170,115,.28);
   border-radius: 25px;
-  background: linear-gradient(145deg, #24465d, #10283c 70%);
-  box-shadow: 0 24px 85px #10283b60;
+  background: radial-gradient(1200px 700px at 15% 10%, rgba(201,170,115,.10), transparent 55%), radial-gradient(800px 460px at 92% 12%, rgba(227,199,146,.05), transparent 55%), linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02)), rgba(15,17,22,.82);
+  box-shadow: 0 24px 85px rgba(0,0,0,.54);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
 }
 
 #pcsu-ask-amy .amy-header {
@@ -114,13 +118,13 @@
   display: block;
   font-size: 10px;
   letter-spacing: 1.5px;
-  color: #bdded9;
+  color: #e3c792;
   text-transform: uppercase;
 }
 
 #pcsu-ask-amy h2 {
   margin: 3px 0 0;
-  color: #fff;
+  color: #f7f0e3;
   font: 600 27px/1.2 Arial, sans-serif;
   letter-spacing: -.6px;
 }
@@ -141,7 +145,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #91d8cc66 transparent;
+  scrollbar-color: #8d6a3d transparent;
 }
 
 /* Large portrait / future video area */
@@ -151,9 +155,9 @@
   margin: 0 16px;
   aspect-ratio: 1.78;
   overflow: hidden;
-  border: 1px solid #ffffff30;
+  border: 1px solid rgba(201,170,115,.16);
   border-radius: 17px;
-  background: #253641;
+  background: #302a22;
 }
 
 #pcsu-ask-amy .amy-stage img,
@@ -175,10 +179,10 @@
   top: 12px;
   left: 12px;
   padding: 5px 10px;
-  border: 1px solid #ffffff38;
+  border: 1px solid rgba(201,170,115,.28);
   border-radius: 99px;
-  background: #102535cc;
-  color: #fff;
+  background: rgba(21,22,18,.82);
+  color: #f7f0e3;
   font-size: 11px;
 }
 
@@ -193,11 +197,11 @@
 }
 
 #pcsu-ask-amy .amy-primary {
-  border: 1px solid #d8fff2;
+  border: 1px solid rgba(201,170,115,.28);
   border-radius: 13px;
   padding: 11px 18px;
-  background: linear-gradient(135deg, #b9eee0, #86cfc0);
-  color: #103c40;
+  background: linear-gradient(180deg, rgba(227,199,146,.98), rgba(169,135,82,.95));
+  color: #1b1308;
   font-weight: 700;
 }
 
@@ -213,7 +217,7 @@
   width: 42px;
   height: 42px;
   padding: 9px;
-  border: 1px solid #d4eae680;
+  border: 1px solid rgba(201,170,115,.28);
   border-radius: 13px;
   background: #ffffff08;
 }
@@ -231,7 +235,7 @@
 #pcsu-ask-amy .amy-mode {
   text-align: center;
   padding: 0 16px 12px;
-  color: #c5dbde;
+  color: #e8dece;
   font-size: 11px;
 }
 
@@ -239,7 +243,7 @@
   padding: 10px 20px;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  color: #d4e9e5;
+  color: #e8dece;
   font-size: 12px;
 }
 
@@ -252,14 +256,14 @@
 
 #pcsu-ask-amy .amy-prompts button {
   padding: 7px 11px;
-  border: 1px solid #ffffff38;
+  border: 1px solid rgba(201,170,115,.28);
   border-radius: 99px;
   background: #ffffff06;
   font-size: 11px;
 }
 
 #pcsu-ask-amy .amy-prompts button:hover {
-  background: #91d8cc20;
+  background: rgba(201,170,115,.08);
 }
 
 /* Messages */
@@ -276,7 +280,7 @@
 #pcsu-ask-amy .amy-message > strong {
   display: block;
   margin: 0 5px 5px;
-  color: #b9dbd5;
+  color: #e3c792;
   font-size: 10px;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -284,7 +288,7 @@
 
 #pcsu-ask-amy .amy-copy {
   padding: 12px 14px;
-  border: 1px solid #ffffff26;
+  border: 1px solid rgba(255,255,255,.10);
   border-radius: 5px 16px 16px;
   background: #ffffff08;
   font-size: 13px;
@@ -301,7 +305,7 @@
 }
 
 #pcsu-ask-amy .amy-message[data-role="user"] .amy-copy {
-  background: #91d8cc19;
+  background: rgba(201,170,115,.08);
   border-radius: 16px 5px 16px 16px;
 }
 
@@ -326,7 +330,7 @@
 
 #pcsu-ask-amy dt {
   font-size: 11px;
-  color: #c7dade;
+  color: #e8dece;
 }
 
 #pcsu-ask-amy dd {
@@ -345,7 +349,7 @@
 
 #pcsu-ask-amy summary {
   cursor: pointer;
-  color: #b8e4d8;
+  color: #e3c792;
   font-size: 12px;
 }
 
@@ -363,7 +367,7 @@
 
 #pcsu-ask-amy .amy-sources a {
   font-size: 11px;
-  color: #b8e4d8;
+  color: #e3c792;
   text-decoration: underline;
 }
 
@@ -373,12 +377,12 @@
   flex: none;
   padding: 11px 18px 14px;
   border-top: 1px solid var(--line);
-  background: #10283c;
+  background: rgba(0,0,0,.12);
 }
 
 #pcsu-ask-amy .amy-status {
   margin-bottom: 7px;
-  color: #c7e2dc;
+  color: #e8dece;
   font-size: 11px;
 }
 
@@ -401,16 +405,16 @@
   max-height: 110px;
   resize: vertical;
   padding: 13px;
-  border: 1px solid #c6e6df80;
+  border: 1px solid rgba(201,170,115,.16);
   border-radius: 13px;
   background: #ffffff06;
-  color: #fff;
+  color: #f7f0e3;
   font-size: 16px;
   line-height: 1.4;
 }
 
 #pcsu-ask-amy textarea::placeholder {
-  color: #c1d4d9;
+  color: rgba(231,214,186,.70);
 }
 
 #pcsu-ask-amy .amy-send {
@@ -425,7 +429,7 @@
   gap: 10px;
   margin-top: 11px;
   font-size: 11px;
-  color: #d0e4e0;
+  color: #e8dece;
 }
 
 #pcsu-ask-amy .amy-controls label {
@@ -455,7 +459,7 @@
 
 #pcsu-ask-amy .amy-privacy {
   margin-top: 8px;
-  color: #b2c7cf;
+  color: rgba(220,207,185,.85);
   font-size: 10px;
   line-height: 1.45;
 }
