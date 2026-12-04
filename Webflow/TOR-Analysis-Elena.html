@@ -527,7 +527,7 @@
   root.dataset.ready = '1';
 
   const avatar =
-    'https://lab.anam.ai/api/avatars/a2cc76b5-037c-4656-a485-4e601af69706/image/portrait';
+    'https://lab.anam.ai/api/avatars/cf818c33-34cb-4702-8f38-140ae38d0b23/image/portrait?v=d552b53031d7e6ba';
 
   root.innerHTML = `
     <button
@@ -1094,7 +1094,7 @@
       session.timer = setTimeout(() => { if (call === session) endCall('Connection timed out · Try again'); },45000);
       const [sdk, response] = await Promise.all([
         import('https://cdn.jsdelivr.net/npm/@anam-ai/js-sdk@4.29.3/+esm'),
-        fetch('https://api.anam.ai/v1/auth/widget',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agentId:'37fb7a71-da43-41ba-841e-c0dfe43e3ad7'}),signal:session.abort.signal})
+        fetch('https://api.anam.ai/v1/auth/widget',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agentId:'30b39854-1b0f-4069-b763-7b8a82621f98'}),signal:session.abort.signal})
       ]);
       if (!response.ok) throw Error('Authorization failed');
       const token = (await response.json()).sessionToken;
@@ -1535,3 +1535,4 @@
   renderContext();
 })();
 </script>
+
